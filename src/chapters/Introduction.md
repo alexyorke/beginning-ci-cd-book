@@ -14,7 +14,7 @@ Readers familiar with foundational concepts like those outlined in works such as
 
 **Integration is the act of constantly merging your changes with other developers', and vice-versa. It's the act of combining multiple changes, from multiple developers, into a single, cohesive whole, regularly.** All developers work on a shared codebase. The product owner or another person (internally) should be able to use your app, or another team can demo their feature--it might not be finished but the application still works as intended.
 
-#### Continuous Deployment (CD) and Continuous Development (CD)
+#### Continuous Deployment and Continuous Delivery
 
 **Continuous Deployment** (often confused with Continuous Delivery) is the practice where every change that passes the automated tests and other confidence-inducing procedures is **automatically deployed** into the production environment with little to no human intervention.
 
@@ -26,7 +26,7 @@ Deployments are technical events managed by engineering, releasing (making those
 
 CI/CD aims to avoid "integration hell" by ensuring continuous integration and either continuous delivery or deployment. Work is constantly merged into the main/master branch after it has been verified via code review and the continuous integration pipeline. This involves practices like trunk-based development, where all developers work on a shared branch, promoting constant integration and minimizing merge conflicts.
 
-> **Aside:** Some companies deploy 100 times a day, but more deploys aren't inherently better—they simply indicate a robust, automated process. Continuous deployment automatically releases every quality-approved change, reducing the gap between versions. This means smaller changesets, easier bug identification, and faster rollbacks, all of which help minimize profit loss. Ultimately, frequent deploys reflect strong operational practices and many quality measures, not a superior app.
+> **Aside:** Some companies deploy 100 times a day, but more deploys aren't inherently better. Continuous deployment automatically deploys changes that pass the pipeline's checks; a separate feature flag or release decision can still control when users see them. Smaller changesets can make it easier to identify and roll back a problem, but deployment frequency alone does not guarantee quality.
 
 A misunderstanding of CI/CD is that it's just a build pipeline that continually builds the software. CI/CD requires both technical and cultural shifts, including:
 
@@ -104,19 +104,19 @@ CI/CD Development:
 
 - Allows controlled feature rollouts and early customer feedback through feature flags.
 
-> ![](./images/image92.png)
+> ![Two developers integrate separate sequences of changes late in development](./images/image92.png)
 >
-> ![](./images/image73.png)
+> ![Changes are integrated through a build pipeline and deployed incrementally](./images/image73.png)
 
 #### The build server or build pipeline
 
-A build server or, more accurately, a **build runner** or **agent**, is the environment where automated CI/CD tasks like building, testing, and scanning are executed. While the underlying host machine might be a virtual machine (especially for cloud-provided runners like GitHub's `ubuntu-latest`), the actual build often runs inside a **container**. This containerized approach provides a consistent, isolated environment with all necessary tools and dependencies, ensuring reproducibility and acting as a quality gatekeeper for the CI/CD workflow. The runner executes instructions defined in the workflow configuration file.
+A **build runner** or **agent** executes automated CI/CD tasks such as building, testing, and scanning. A runner may be a virtual machine, a physical machine, or a container. For example, a GitHub-hosted `ubuntu-latest` job runs on a virtual machine unless the workflow configures a job container. Containers can help standardize dependencies, but they do not guarantee reproducibility on their own. The runner executes instructions defined in the workflow configuration file.
 
 Build runners/agents are used instead of developer workstations because:
 
 - Security: These servers handle sensitive resources like company source code and secrets. It is crucial to secure them to prevent unauthorized access and protect against lateral attacks. Simply storing them on a developer's machine means that other software could use the secrets, the secrets are transmitted over other mediums, etc.
 
-- Consistency and Isolation: Each server, agent, or VM should operate independently to minimize the impact of potential compromises. The agent only runs for a fixed amount of time, then is erased. Developer machines are long-lived, and could have lots of software unnecessary for building the application.
+- Consistency and Isolation: Separate build environments reduce interference between jobs. GitHub-hosted runners normally provide a fresh environment for each job; self-hosted runners require deliberate cleanup or replacement to achieve similar isolation. Developer workstations are often long-lived and may contain unrelated software or credentials.
 
 #### Automation
 
@@ -136,11 +136,11 @@ Testing and quality assurance are crucial for CI/CD, ensuring software quality a
 
 - Automated Testing: This process verifies functionality and performance through predefined tests, similar to controlled experiments, providing rapid feedback on code changes. Imagine a chemistry teacher at the front of a classroom, mixing two chemicals and instructing students to watch closely. This scenario serves as an example of a **demonstration** because the outcome is known beforehand, akin to how these tests predictably assess the impacts of changes in the code.
 
-- Manual Testing: Leverages human judgment for evaluating usability, aesthetics, and user experience, crucial for aspects difficult to automate.Humans should not be doing the checking aspect.Rather, automated testing should be responsible for that.
+- Manual Testing: Uses human judgment to explore behavior, usability, and user experience. Automated checks can handle many repeatable checks, while people investigate unexpected behavior and assess qualities that are difficult to automate.
 
 - CI/CD emphasizes automation but doesn't eliminate the need for manual testing. Instead, it allows testers to focus on higher-level tasks requiring human expertise. Maintaining a balance between automated and manual testing is key for efficient, high-quality software development.
 
-- Skipping quality assurance in CI/CD can be tempting due to the fast-paced nature, but it's essential for ensuring customer satisfaction and protecting the business's reputation.It is additionally very tempting because the lack of automation will not show up for quite some time.
+- Skipping quality assurance in a fast-paced process can leave defects undiscovered. Gaps in automation may not become apparent until much later.
 
 > **Aside:** fire QA, right?! Well, no. QA shifts left, and instead prioritizes testing PRs (which have a smaller scope and smaller changeset.) Since checking (testing an outcome that is known) is done mostly via unit tests, QA can use their human-ness to evaluate the product for quality, usability, functionality, and exploration testing. When a feature is developed under a feature flag, QA can test it in the pre-production environment (feature flag enabled for them), allowing developers to get early feedback.
 
@@ -152,7 +152,7 @@ Rapid feedback loops are a multi-pronged approach:
 
 - Streamlined Local Testing: Developers need easily accessible local testing environments mirroring production. Tools like hot reloading and ephemeral test environments with simple provisioning are crucial.
 
-- Efficient Build Pipeline: Aim for a build time under 15-20 minutes with automated processes, notifications for failures, and minimal manual intervention.This period of time is arbitrary. However, if the build time is too long, then there's a possibility of frustrating developers as well as not being able to quickly react to feedback from your customers.You will also make it more difficult to quickly push changes should there be a production outage.
+- Efficient Build Pipeline: Keep feedback fast enough for the team's needs, automate repeatable checks, and notify the right people when a build fails. A long pipeline slows review and can make it harder to respond to a production outage; the right target depends on the project.
 
 - Timely Code Reviews: Prioritize prompt and thorough PR reviews (ideally within a day) with constructive feedback and a focus on code readability.
 
@@ -166,19 +166,19 @@ To achieve continuous integration and efficient deployments, it's essential to s
 
 - Independent Modules: Structure applications with clear boundaries between components. This facilitates isolated changes and reduces testing complexity. This isn't the fact that you must adopt microservices, rather it's just structuring your code to be a modular approach. Modularity leads to smaller, more manageable changes, simplifying testing and increasing development speed.
 
-- Version-Controlled Infrastructure: Treat infrastructure configurations like code, storing them in version control systems for tracking, reverting, and collaboration.Your application. This could be terraform templates or ARM templates.
+- Version-Controlled Infrastructure: Store infrastructure configurations in version control so changes can be reviewed, tracked, and reverted. Examples include Terraform configurations and ARM templates.
 
 - Eliminate configuration inconsistencies between development, testing, and production, preventing "snowflake servers" and ensuring reliable deployments.
 
 #### Feature Flags
 
-Feature flags are for **experimentation and release. They separate the act of deploying (moving the code to production, managed by engineering) and the act of making the changes usable by customers (commonly associated with a marketing event from the business's side.)** They are remote-controlled conditional statements that allow the selective activation or deactivation of application functionalities across different environments (development, integration, pre-production, production) without needing a redeployment. These flags can be toggled within seconds or minutes and can be set based on criteria like geographic location, IP address, or user type, facilitating targeted and gradual feature rollouts.
+Feature flags support **experimentation and release** by separating deployment from making a feature available to users. Flags backed by runtime configuration can enable or disable functionality without a redeployment and may target users or groups. Other flags are embedded in application configuration and require a redeployment to change.
 
 What exactly constitutes a feature or needs to be released via a feature flag is up to the product managers and the business. Usually not everything is behind a feature flag, for example, features that cannot be code compiled, those that are incomplete to the extent that they have security issues that could harm the product, logging statements, refactors, package upgrades, security fixes, bug fixes, or small changes like typo fixes.
 
 Typically, developers can enable these feature flags by themselves. Here's an example of an application in development, and it shows a special development overlay that allows developers to toggle feature flags.
 
-![](./images/image81.png)
+![A feature flag dashboard listing flags and their states](./images/image81.png)
 
 [Implementing feature flags in React with Unleash - Case Study (claimcompass.eu)](https://www.claimcompass.eu/blog/en/feature-flags-in-react-with-unleash/)
 
@@ -194,7 +194,7 @@ Branches provide isolated workspaces for developers, supporting multiple applica
 
 **Limitations:**
 
-Feature flags should not be used to restrict feature access (for example, paid features), as they are often visible and modifiable on the client-side. They are better suited for testing, phased rollouts, and controlled changes.
+Client-side feature flags must not be treated as authorization controls: a user can inspect or modify client-side state. Enforce access to paid or protected features on the server, even if a flag also controls their presentation.
 
 **Maintenance:**
 
@@ -239,7 +239,7 @@ Ignoring the human element of CI/CD can lead to challenges:
 
 CI/CD is not a one-time setup. It requires ongoing maintenance, pipeline updates, and continuous learning to adapt to evolving practices. Effective testing, code reviews, and organizational support for these processes are vital for maintaining a smooth development cycle.
 
-### Continuous Deployment/Continuous Delivery
+### Infrastructure as Code
 
 Infrastructure as Code (IaC) represents a transformative approach in managing and provisioning computing resources, utilizing machine-readable definition files rather than traditional physical hardware setups. This automation-focused methodology enhances the setup, configuration, and management of infrastructure, promoting rapid deployments, efficient resource utilization, and consistent, reliable environments. IaC is mainly declarative, targeting the desired end state of the infrastructure while the underlying tooling manages the execution. This is crucial in Continuous Deployment (CD) pipelines where IaC templates are automatically deployed in the cloud, ensuring each deployment is consistent, reproducible, and easily reversible. This aligns with principles like idempotency, immutability, and composability---key for maintaining interoperable and stable components.
 
@@ -255,20 +255,20 @@ provider "aws" {
 
 resource "aws_vpc" "sample_vpc" {
   cidr_block = "10.0.0.0/16"
-  ... // Additional configurations
+  # Additional configuration omitted.
 }
 
 resource "aws_subnet" "sample_subnet" {
   vpc_id     = aws_vpc.sample_vpc.id
   cidr_block = "10.0.1.0/24"
-  ... // Additional configurations
+  # Additional configuration omitted.
 }
 
 resource "aws_instance" "sample_ec2" {
   ami           = "ami-0c55b159cbfafe1f0"
   instance_type = "t2.micro"
   subnet_id     = aws_subnet.sample_subnet.id
-  ... // Additional configurations
+  # Additional configuration omitted.
 }
 
 ```
@@ -305,7 +305,7 @@ This book is somewhat focused on GitHub Actions, but tries to provide a provider
 
 Definition | Generic Term | Jenkins | GitHub Actions | GitLab CI/CD | CircleCI
 --------------------------------------------------------------------------- | ------------- | ------------------ | -------------------- | --------------- | ---------------------
-**Build Step**: A single CI/CD task (e.g. compile, test, deploy). | Build Step | Build Step | Job | Job | Job
+**Build Step**: A single CI/CD task (e.g. compile, test, deploy). | Step | Build step | Step | Script command | Step
 **Environment**: The runtime setup (OS, tools, variables, network). | Environment | Node | Runner | Runner | Executor
 **Workflow**: A series of tasks defining the build process. | Workflow | Pipeline | Workflow | Pipeline | Workflow
 **Trigger**: An event (commit, PR, schedule) that starts the pipeline. | Trigger | Build Trigger | Event | Trigger | Trigger

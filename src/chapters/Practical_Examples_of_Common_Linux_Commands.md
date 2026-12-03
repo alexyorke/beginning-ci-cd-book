@@ -1,4 +1,4 @@
-﻿## **Practical Examples of Common Linux Commands**
+## **Practical Examples of Common Linux Commands**
 
 Here are some practical examples demonstrating the usage of common Linux commands:
 
@@ -29,7 +29,7 @@ find . -name "*.txt"
 - Delete all files in the current directory and its subdirectories older than 30 days:
 
 ```bash
-find . -mtime +30 -exec rm {} \;
+find . -type f -mtime +30 -exec rm -- {} \;
 ```
 
 - Rename all files in the current directory and its subdirectories ending with ".bak" to ".txt":
@@ -38,7 +38,7 @@ find . -mtime +30 -exec rm {} \;
 find . -name '*.bak' -exec sh -c 'for f do mv -- "$f" "${f%.bak}.txt"; done' sh {} +
 ```
 
-**Using find with -0 for piping:**
+**Using find with null-delimited output:**
 
 - Find all .txt files in the current directory and its subdirectories, then print their file sizes:
 
@@ -94,8 +94,6 @@ directory/
 
 - file2.txt
 
-content_copyUse code [with caution](https://support.google.com/legal/answer/13505487).
-
 The archive.tar will have a similar structure when extracted:
 
 extracted/
@@ -105,8 +103,6 @@ extracted/
 - subdirectory/
 
 - file2.txt
-
-content_copyUse code [with caution](https://support.google.com/legal/answer/13505487).
 
 **3. zip**
 
@@ -140,125 +136,77 @@ unzip -d extracted documents.zip
 
 **4. for**
 
-**Looping through files:**
+Print each name in the current directory:
 
-- Print the names of all files in the current directory:
-
+```bash
 for file in *; do
-
-```bash
-echo "$file"
+  echo "$file"
+done
 ```
 
-done
+Create a backup of each `.txt` file:
 
-- Create a backup of all .txt files in the current directory:
-
+```bash
 for file in *.txt; do
-
-```bash
-cp "$file" "$file.bak"
+  [ -f "$file" ] || continue
+  cp -- "$file" "$file.bak"
+done
 ```
 
-done
+Print the numbers 1 through 10, or repeat a command five times with a delay:
 
-**Looping through numbers:**
-
-- Print numbers from 1 to 10:
-
+```bash
 for i in {1..10}; do
-
-```bash
-echo "$i"
-```
-
+  echo "$i"
 done
-
-- Execute a command 5 times with a 2-second delay between each execution:
 
 for i in {1..5}; do
-
-```bash
-echo "Executing command..."
-```
-
-sleep 2
-
+  echo "Executing command..."
+  sleep 2
 done
+```
 
 **5. touch**
 
-- Create a new empty file named "new_file.txt":
+Create an empty file if it does not exist, or update its timestamps if it does:
 
 ```bash
 touch new_file.txt
-```
-
-`
-
-- Update the modification time of "important_file.txt" to the current time:
-
-```bash
 touch important_file.txt
 ```
 
-**6. EOF**
+**6. Multiline strings and here-documents**
 
-**Multiline strings in shell scripts:**
-
-#!/bin/bash
-
+```bash
 message="This is a multiline
-
-string with variables: \$HOME"
-
-```bash
+string with variables: $HOME"
 echo "$message"
-```
 
-```bash
-cat << EOF
-```
-
+cat <<EOF
 This is another multiline
-
 string.
-
 EOF
+```
 
 **7. pwd**
 
-- Print the current working directory:This is useful when you want to debug where you're currently at. If you're writing some commands and they look like they're not working, for example.
-
-pwd
+`pwd` prints the current working directory.
 
 **8. sleep**
 
-- Wait for 5 seconds:
-
-sleep 5
-
-- Wait for 10 minutes:
-
-sleep 10m
-
-- Wait for 2.5 hours:
-
-sleep 2.5h
+```bash
+sleep 5      # five seconds
+sleep 10m    # ten minutes
+sleep 2.5h   # two and a half hours (GNU sleep)
+```
 
 **9. apt-get**
 
-- Update the package list:
-
-apt-get update
-
-- Install the "vim" package without prompting:
-
-apt-get -y install vim
-
-- Install multiple packages:
-
-apt-get -y install vim curl git
+```bash
+sudo apt-get update
+sudo apt-get -y install vim
+sudo apt-get -y install vim curl git
+```
 
 **10. ln**
 
@@ -307,7 +255,7 @@ grep "error" log.txt
 - Find lines containing the pattern "error\[0-9\]+" (error followed by one or more digits) in the file "log.txt":
 
 ```bash
-grep "error[0-9]+" log.txt
+grep -E 'error[0-9]+' log.txt
 ```
 
 - Find lines in all files in the current directory that contain the word "warning":

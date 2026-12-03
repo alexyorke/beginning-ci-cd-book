@@ -2,9 +2,9 @@
 
 Throughout this guide, we will explore the key features of GitHub Actions and how to effectively structure workflow files in YAML to maximize the benefits of CI/CD. We'll start by creating a somewhat simple weather application, but make it more complex over time. This is designed to simulate a real world application.
 
-GitHub is a company that has a product called "Actions" (sometimes referred to as "GitHub Actions") that is a set of build servers and software that runs GitHub Actions workflows. These YAML workflows are created by the developer and normally build, test, and lint the code using the GitHub Actions YAML syntax and run on the GitHub Actions build servers.
+GitHub Actions is a workflow automation service. Developers define workflows in YAML, and jobs run on GitHub-hosted or self-hosted runners to build, test, deploy, or perform other tasks.
 
-GitHub is a company, thus, it is not possible to install GitHub--it is not an application. Git is the version control system that can be installed.
+Git is the version control system; GitHub provides services for hosting repositories and collaborating with Git. GitHub also offers a self-hosted Enterprise Server product.
 
 If you need more information on the specific intricacies of GitHub Actions, please see the GitHub Actions documentation. [GitHub Actions documentation - GitHub Docs](https://docs.github.com/en/actions)
 
@@ -38,6 +38,7 @@ Here's an overview of how GitHub workflows are structured:
 
 Below is an overview of a typical workflow structure:
 
+```text
 Workflow
 │
 ├── Events (e.g., push, pull_request)
@@ -58,7 +59,8 @@ Workflow
 │ ├── Upload Artifact
 │ └── Download Artifact
 │
-└── Workflow Commands (e.g., set-output, set-env)
+└── Runner file commands (e.g., GITHUB_OUTPUT, GITHUB_ENV)
+```
 
 If you want to get started right away, GitHub Actions has several templates for many different project types. Use a template to get started quickly.
 
@@ -72,7 +74,7 @@ When your workflow fails, it means that continuous integration is no longer poss
 Ensure your GitHub email settings are correctly configured to receive these notifications.
 GitHub Actions is a CI/CD platform that automates software development tasks within GitHub repositories. It uses "workflow files," which are YAML-based instructions that define the steps of a CI/CD pipeline, similar to a project manager for your build scripts.
 
-These workflows are triggered by specific events in your repository, like pushing code or creating a pull request. When triggered, they run on virtual build servers provided by GitHub, executing tasks such as building, testing, and deploying your application. These servers are ephemeral -- they're created for each workflow run and deleted afterward, ensuring a clean and consistent environment.
+These workflows can be triggered by repository events such as pushes and pull requests. GitHub-hosted jobs normally get a fresh runner environment for each job; self-hosted runners can retain state and need their own isolation and cleanup strategy.
 
 Workflows are organized into "jobs," each containing multiple "steps." Each step represents a discrete action, like running a script or using a pre-built action from the GitHub Marketplace.
 
@@ -80,7 +82,7 @@ Benefits of this structured approach:
 
 - Clarity and Organization: Named steps improve readability and make it easier to track progress, debug issues, and set up notifications.
 
-- Security and Isolation: Steps run in isolated environments, protecting sensitive information like secrets and environment variables.
+- Security and Isolation: Jobs can run on separate runners, but steps in the same job share the workspace and can affect later steps. A step that receives a secret can expose it; restrict permissions and never run untrusted code with sensitive credentials.
 
 - Efficiency and Automation: GitHub Actions provides features for parallelization, triggering, resource management, and secret management, simplifying complex tasks.
 
@@ -90,21 +92,14 @@ Benefits of this structured approach:
 
 [5 Things to Know About Pipe Scaffolding (supremepipe.com)](https://supremepipe.com/blog/pipe-scaffolding/)
 
-CI server | macOS/Linux | Windows
--------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------
-name: CI | #!/bin/bash | @echo off
-on: | echo "Starting CI process" | echo Starting CI process
-push: | # Assuming Git and Node.js are already installed | REM Assuming Git and Node.js are already installed
-jobs: | git clone <repository_url> | git clone <repository_url>
-setup_and_test: | cd <repository_directory> | cd <repository_directory>
-runs-on: ubuntu-latest | # Note: this depends on the NPM version installed on your computer | npm install
-steps: | npm install | npm test
-- name: Checkout code | npm test |
-uses: actions/checkout@v2 | |
-- name: Install dependencies | |
-run: npm install # we will get into later as to why we shouldn't be running npm install, instead, npm ci | |
-- name: Run tests | |
-run: npm test | |
+A local build can use the same project commands as CI. For example, from an npm project with a lockfile:
+
+```bash
+npm ci
+npm test
+```
+
+The workflow must separately check out the repository and run these commands on a compatible runner.
 
 > In this example, we demonstrate how you can execute commands on your local computer to simulate what a build server does. You can effectively use your own laptop as a server, albeit with caveats mentioned earlier. As an exercise, consider installing the GitHub Actions agent on your computer. Then, set up a self-hosted runner and execute the build script on it. This process will allow you to recreate or emulate the actions performed by a build server, right from your local environment. See the appendix for more info.
 
@@ -193,16 +188,14 @@ An exercise, try putting in the workflow described earlier in the doc GitHub wor
 
 Workflow triggers are ways to automatically trigger your pipeline. When the workflow is triggered, it receives a set of inputs, for example the branch that it was triggered on as well as the date and time.
 
-We'll be using a trigger to automatically trigger when we make a pull request. This means that the pull request will be blocked until the pipeline passes.
+We'll use a pull-request trigger to run checks. To block a merge until those checks pass, configure the relevant required status checks in repository protection rules.
 
 These pipelines can also be brought on different branches and triggers, for example, any pushes to the main branch. For example, if you're practicing continuous deployment, you may want to automatically deploy changes that are pushed to the main branch. Therefore, you can add a trigger that will automatically run the workflow if there's a commit push to the main branch.
 
-```
+```yaml
 on:
-
-pull_request:
-
-push:
+  pull_request:
+  push:
 ```
 
 Just keep listing the items if you want to listen to more events. Note that the "push" event also accepts many options to narrow it down. It also ends with a colon because you can narrow it down with more filters.
@@ -211,12 +204,10 @@ Triggers are not isolated; they're evaluated as a set of rules within the workfl
 
 Order doesn't matter. I could write it like this, it still works:
 
-```
+```yaml
 on:
-
-push:
-
-pull_request:
+  push:
+  pull_request:
 ```
 
 **Aside start**
@@ -229,24 +220,16 @@ It's important to configure workflow triggers to respond only to relevant events
 
 To create a basic "Hello world!" workflow in GitHub Actions, start by creating a new file named `main.yml` in the `.github/workflows` directory in your previously created branch and add the following content:
 
-```
+```yaml
 name: Hello World Workflow
-
 on:
-
-workflow_dispatch:
-
+  workflow_dispatch:
 jobs:
-
-greet:
-
-runs-on: ubuntu-latest
-
-steps:
-
-- name: Say Hello
-
-run: echo "Hello world!"
+  greet:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Say hello
+        run: echo "Hello world!"
 ```
 
 ![](./images/image15.png)
@@ -269,7 +252,7 @@ Here are some tips for the workflow:
 
  - For more information see the sample web page called Learn YAML in X minutes.
 
-Now commit this file and then push those changes to your branch. You should see the following screenshot.
+Commit and push this file. The manual-run control is available when the workflow file exists on the repository's default branch; you can then select a branch to run.
 
 You should see "Hello World Workflow" in the sidebar on GitHub. Run it and check the output.
 
@@ -300,26 +283,16 @@ workflow_dispatch: | (No additional details provided)
 
 ### Jobs
 
-For now, everything goes in a single job called **all**.
+For now, everything goes in a single job called **greet**.
 
-Key | Description
------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-runs-on: "ubuntu-latest" | The **runs-on** attribute in your workflow file defines the container environment where your job executes. This choice determines the operating system and the pre-installed software available. You should choose an operating system that your developers are using when they test the application. For example, if the vast majority of developers use Windows, then you should use a Windows runner instead. Since GitHub Actions is designed to be cross-platform, maintaining consistency across different environments is important. If multiple team members use different operating systems, different build tools might be used—so it’s crucial that everyone uses the same operating system.
-
-Popular options:
-
-- **ubuntu-latest (Linux):** Supports bash and cross-platform scripts (e.g., Node.js).
-- **Windows runners:** For Windows-specific builds and PowerShell/CMD scripts.
- Considerations:
-- **Platform compatibility:** Choose a runner that supports your required tools and scripts.
-- **Pre-installed software:** Review the available software to avoid unnecessary installation steps.
- For this guide, we'll use **ubuntu-latest** with bash scripts. |
+`runs-on: ubuntu-latest` selects a GitHub-hosted Linux runner. Choose a runner that supports the target platform and required tools; use a matrix when you need to validate more than one OS. A job can also specify a container separately.
 
 ---
 
 ### Steps
 
-Step | Details
+The `Say hello` step runs `echo "Hello world!"`. This simple workflow does not need repository files. Add `actions/checkout` when a job needs to access source code from the repository.
+
 ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 - name: "Checkout code" | **Step 1:** Uses `actions/checkout@v2` to check out the repository. This action handles repository authentication (useful for private repositories) and checks out the correct branch associated with the workflow trigger, setting the working directory to the repository’s content.
 - name: Say Hello | **Step 2:** Runs the command `echo "Hello world!"` to display a greeting message.
@@ -334,7 +307,7 @@ Beyond the basic setup, templates in GitHub Actions offer a foundation for best 
 
 In a GitHub Actions workflow, each task is organized into steps. These steps are detailed in the workflow file and can include various actions, such as running scripts or utilizing user-created actions available in the GitHub Marketplace.
 
-Scripts within these steps can span multiple lines. The scripting language used depends on the operating system specified in the workflow's `runs-on` attribute. For instance, if you're using the `ubuntu-latest` runner, the default scripting language is Bash because it's based on Linux. However, you can use other scripting languages provided their interpreters are installed on the runner. Similarly, for runners using Windows, the default scripting language is CMD, though you can switch to PowerShell or others as needed.
+Scripts within these steps can span multiple lines. The scripting language used depends on the operating system specified in the workflow's `runs-on` attribute. For instance, if you're using the `ubuntu-latest` runner, the default scripting language is Bash because it's based on Linux. However, you can use other scripting languages provided their interpreters are installed on the runner. On GitHub-hosted Windows runners, the default shell is PowerShell; you can select another supported shell when needed.
 
 #### What is "actions/checkout@v2"?
 
@@ -386,7 +359,7 @@ Pipeline Status:
 
 - Red Pipeline: Signals a build failure. Investigate and fix the issue to unblock software delivery.
 
-- Remember: A pipeline is only as good as the build scripts it runs. Ensure your scripts perform relevant tasks and tests to guarantee code quality.
+- Remember: A pipeline is only as good as the build scripts it runs. Ensure your scripts perform relevant tasks and tests to improve confidence in code quality.
 
 ![](./images/image67.png)
 
@@ -396,11 +369,11 @@ Pipeline Status:
 
 #### What is a build server?
 
-A build server is a dedicated machine or cluster that automates the software build process, ensuring consistency and generating build artifacts for production. Triggered by events like code changes or pull requests, it clones the code, executes build scripts in an ephemeral environment, and provides a single point of truth for build results.
+A build server or runner executes automated build and test tasks when triggered by a workflow. Depending on its configuration, it may check out code, generate artifacts, and report results. Hosted runners are commonly ephemeral; self-hosted runners may be persistent.
 
 Build servers offer several advantages over local builds:
 
-- Consistency: Eliminates discrepancies between developer environments.
+- Consistency: Offers a shared environment that can reduce, but not eliminate, differences between developer machines and CI.
 
 - Reliability: Provides a stable and controlled build environment.
 
@@ -507,7 +480,7 @@ Modern applications often rely on a myriad of microservices. When testing, it's 
 
 Setup would depend on your CI software. You may need to connect a service to it.
 
-After that, the secrets are normally available via environment variables in your pipeline. Typically, connecting to a service will pass along the inherited identity from the pipeline to the service, thereby authenticating you to it. Sometimes, you will need to manage these secrets manually.
+Authentication depends on the provider and workflow configuration. Use narrowly scoped credentials or workload identity where available, and expose secrets only to steps that need them.
 
 #### Exercises
 

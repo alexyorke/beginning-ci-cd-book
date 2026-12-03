@@ -2,7 +2,7 @@
 
 The following security tools include static application security testing (SAST) and static analysis tools. These tools scan source code or binaries for potential vulnerabilities without executing the program.
 
-• dependabot to update deps
+Dependabot can also flag vulnerable dependencies and propose updates; it complements source-code analysis.
 
 1. **Checkmarx**: A widely used tool that scans source code or even binaries to find security vulnerabilities.
 
@@ -64,29 +64,25 @@ The following security tools include static application security testing (SAST) 
 2. **Python (using pipenv)**:
 
  - With both `Pipfile` and `Pipfile.lock` present in your project directory:
- - Run: 
- pipenv install --ignore-pipfile
+ - Run: `pipenv install --ignore-pipfile`
  - This ensures that the installation uses versions specified in the `Pipfile.lock`.
 
 3. **Java (using Maven)**:
 
  - While Maven's `pom.xml` doesn't function as a lock file in the traditional sense, you should specify exact versions in `pom.xml`.
- - Run: 
- mvn clean install
- - Maven will fetch and install the exact versions defined in `pom.xml`.
+ - Run: `mvn clean install`
+ - Pin direct and plugin versions, and manage transitive dependencies deliberately; a `pom.xml` alone is not a complete lockfile.
 
 4. **Ruby (using Bundler)**:
 
  - Once you have a `Gemfile.lock` in your project:
- - Run: 
- bundle install
+ - Run: `bundle install`
  - Bundler will install the exact versions specified.
 
 5. **C# (using .NET Core/NuGet)**:
  - With specified versions in your `.csproj` file:
- - Run: 
- dotnet restore
- - The .NET CLI will fetch and install the correct packages as listed in the `.csproj`.
+ - Run: `dotnet restore`
+ - For stricter dependency resolution, enable NuGet lockfiles and use locked restore as appropriate for your project.
 
 It's crucial to ensure that the lock files (or their equivalents) are committed to your version control system so others can benefit from consistent builds.
 
@@ -151,7 +147,7 @@ Deployment often involves installing dependencies from requirements.txt using pi
  - /assets
  - /utils or /lib
 - **/dist** or **/build**: Transpiled/compiled output (for deployment).
-- **/tests** or **/**tests\*\*\*\*: Unit/integration tests with Jest/Mocha, etc.
+- **/tests** or **/\_\_tests\_\_**: Unit and integration tests with Jest, Mocha, or similar tools.
 - **/public**: Static assets (index.html, CSS, etc.).
 - **/node_modules**: Installed dependencies (ignored in Git).
 - **package.json**: Project metadata and dependencies.

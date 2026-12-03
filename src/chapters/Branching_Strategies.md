@@ -1,4 +1,4 @@
-﻿## Branching Strategies
+## Branching Strategies
 
 #### Introduction
 
@@ -50,15 +50,15 @@ Typical Developer's Workflow in Trunk-Based Development:
 
 [Beginners Guide to Trunk-Based Development (TBD) - StatusNeo](https://statusneo.com/trunk-based-development/)
 
-- The branching strategy has become prevalent with the rise of web applications. For example, if a web app works in one browser, it's likely to work in others due to consistent environments. Most modern apps, like Amazon or Facebook, automatically show the latest version, without version selection. This method is especially effective when developers control the user's environment, such as with mobile apps. With master-based development, the development process is streamlined, continually integrating work into a shared state. The application should always be ready for release, easily verified through automated testing. Note that releasing does not mean that features are available to customers, only that they exist in the application (but are hidden.) Ready for release does not mean done.
+- Trunk-based development is common in services where teams can deploy frequently. Client environments still vary: browsers, mobile devices, operating systems, and installed versions need appropriate testing. Deployment makes code available in an environment; release makes a feature available to users.
 
 - This is especially useful for web applications because their environment is tightly controlled: it is sandboxed within the user's web-browser, which itself is continuously updated. This means that one has many ways to test it locally before releasing.
 
 #### Differences with Other Branching Strategies
 
-- Git Flow, a branching strategy where it structures development into multiple branches: `main` for official releases, `develop` for integration, `feature` branches for new capabilities, `release` branches for preparing new releases, and `hotfix` branches for urgent fixes, designed for projects with scheduled release cycles, and GitHub Flow, are still in use today, still have relevant business cases, but are a less popular strategy. For example, say you are **deploying to an uncontrolled environment.** In the past, your own infra was considered an uncontrolled environment because it was probably messy. Nowadays, this can refer to environments that are highly diverse, such as desktop applications, specialized hardware, or where extreme-extreme stability is required (this will significantly decrease ability to release new features, where even controlled environments may not be fully controllable.) Therefore, a heavy-weight approach, such as GitHub Flow or Git Flow might make more sense. This is because the branching pattern better reflects the business use case: the act of integration _should be delayed_ because work is not truly integrated. Developers do not have confidence that their changes actually work, therefore, if other developers integrate on top of it, it could be a mess. Another situation are tasks that can't be broken down, such as large infrastructure changes or framework upgrades. This should be an exception to the norm, however.
+- Git Flow uses separate integration, feature, release, and hotfix branches and can suit scheduled releases or maintenance of several supported versions. GitHub Flow generally uses short-lived branches and pull requests into the main branch. Both can use automated checks; choose a strategy based on support, release, and integration needs.
 
-- A user's web browser is much more of a sandboxed, controlled environment than a desktop app.
+- Web applications have a sandboxed runtime, but browser versions, devices, network conditions, and user settings still vary.
 
 Typical Developer's Workflow in Git Flow:
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -76,7 +76,7 @@ Any final adjustments, like bug fixes or documentation updates, are made in this
 
 - Another reason is that the software might be incredibly complex, requiring significant QA time (such as with a physical hardware device) that cannot be automated or emulated or would be incredibly cost-prohibitive to do so. In this case, the act of integration is more ambiguous because the software has to run on the device in order to work. Normally, however, with advances in development tooling, it should be possible to emulate these devices locally such that it is possible to have a fast feedback loop, which CI/CD aims to promote. In this case, Git Flow or GitHub Flow might be preferred because significant rework may be required because changes cannot be validated. However, it is still possible to partially practice continuous integration and deployment (see HP case study.) This is a rare situation, and won't be discussed in depth in this book.
 
-- Some branching strategies, like Git Flow or GitHub Flow, are designed to _delay_ or slow down integration.
+- Git Flow can defer integration and release through separate branch types. GitHub Flow generally uses short-lived branches and pull requests into a main branch; integration speed depends on the team's practices.
 
 Git Flow structures development into multiple branches: `main` for official releases, `develop` for integration, `feature` branches for new capabilities, `release` branches for preparing new releases, and `hotfix` branches for urgent fixes. It's designed for projects with scheduled release cycles.
 
@@ -124,7 +124,7 @@ Git Flow structures development into multiple branches: `main` for official rele
 
 - Name your PRs well, and include the feature number in the title if possible.
 
-- Consider using feature branches if it's absolutely not possible to split up a feature. Note that you will not be able to benefit from feature flags.
+- Consider a feature branch if a change cannot reasonably be split. Feature flags can still be used on branches and after merging; the trade-off is that the unmerged work remains isolated from the trunk.
 
 #### When can I feature branch in trunk-based development?
 
@@ -208,7 +208,7 @@ document.write(`
 `);
 ```
 
-// Additional logic for handling user interactions, etc.
+Additional interaction logic would appear elsewhere in the file.
 
 **Issues**:
 
@@ -258,7 +258,7 @@ function loadUserProfile() {
 
 function renderUserInfo(userData) {
   const userInfoDiv = document.getElementById('userInfo');
-  userInfoDiv.innerHTML = /* Logic to create user info elements */;
+  userInfoDiv.textContent = userData.name;
 }
 
 document.addEventListener('DOMContentLoaded', loadUserProfile);
@@ -327,4 +327,4 @@ Often, when people hear about Continuous Integration and Continuous Deployment (
 
 7\. **Time Savings**: While setting up CI/CD might seem like an upfront time investment, the long-term benefits in terms of time saved are significant. Automation reduces manual intervention, letting you focus on what you do best: writing great code.
 
-In conclusion, CI/CD is not just a large team's tool. It's a robust framework that ensures efficiency, quality, and consistency, whether you're a team of one or one hundred. Embrace it, and watch your solo development journey become more streamlined and efficient! |
+In conclusion, CI/CD can help teams of any size obtain repeatable checks and faster feedback, provided the checks are maintained and failures are addressed.

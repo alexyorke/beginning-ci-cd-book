@@ -138,7 +138,7 @@ concurrency:
   cancel-in-progress: true
 ```
 
-For deployment workflows, set `cancel-in-progress: false` instead — you don't want two deploys racing each other.
+For deployment workflows, `cancel-in-progress: false` prevents cancellation of the currently running deployment in the same concurrency group. GitHub concurrency is not a FIFO queue: a newer pending run can replace an older pending run. Use an external queue or another deployment mechanism when every requested deployment must run in order.
 
 ### Branch and Trigger Selection
 
@@ -155,7 +155,7 @@ on:
 
 ### Artifact Storage
 
-- Compress artifacts before uploading. Be explicit about what files you include.
+- Include only the files needed for the artifact. Measure whether additional compression helps; some formats are already compressed and uploads may apply compression themselves.
 - Set retention periods intentionally: PR/dev builds 1–3 days; release artifacts 30–90 days.
 - Exclude files not needed for deployment or debugging (intermediate object files, test fixtures).
 

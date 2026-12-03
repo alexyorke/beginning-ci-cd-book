@@ -107,7 +107,7 @@ Given the importance of security in today's software landscape, those interested
 
 - The exact process to set up YubiKeys and other devices varies depending on the device used, therefore, the instructions won't be provided in great detail here. However, I will go over an outline. The general thread is that engineers are issued a physical device that they can use to log in. The device does not usually store passwords and should not be considered a password manager. Engineers should contact the server administrator immediately if they suspect that their device has been lost or stolen. YubiKeys (and other devices) can't protect against every single possible threat, in fact, nothing can. Make sure that you have backup authentication methods in case your YubiKey is not available or it is lost (and you need to recover your account via the administrator.) YubiKeys can also be used on an individual level too to increase your security.
 
-- How do I secure production? I already have 2FA set up and I get an SMS. Why is that considered insecure, I never let my phone out of my sight, right? Go into SMS attacks/SIM attacks.
+- Prefer phishing-resistant multifactor authentication, such as a security key or passkey, where supported. SMS is better than no second factor but is vulnerable to SIM swaps and phishing.
 
 - How do I make it so that another engineer has to approve someone else's request to access production systems outside of the CD pipeline? All major cloud providers support this scenario. It might be called "Azure Privileged Identity Management (PIM)", "Google Cloud Identity Platform", or "AWS SSO". For other cloud providers, see their RBAC (Role Based Access Control) or permissions pages to see if they support this scenario.
 
@@ -119,7 +119,7 @@ Given the importance of security in today's software landscape, those interested
 
 - Keep secrets out of codebase
 
-- SBOMs (secure bill of materials)
+- SBOMs (software bills of materials)
 
 - Many application security scanning tools
 
@@ -165,8 +165,6 @@ Given the importance of security in today's software landscape, those interested
 npm view js-common --json | jq .scripts
 ```
 
- - Use example of ransomware npm package as an example
-
  - [https://stackoverflow.com/a/68865402/220935](https://stackoverflow.com/a/68865402/220935) can help identify which package's install scripts are causing issues (disable each type of script, re-run build and verify)
 
 - [FOSDEM 2023 - The 7 key ingredients of a great SBOM (archive.org)](https://web.archive.org/web/20230604142619/https://fosdem.org/2023/schedule/event/sbom_key_ingredients/)
@@ -195,9 +193,7 @@ npm view js-common --json | jq .scripts
 
  - It also makes the application unportable because the credentials must be manually changed.
 
- - Counterpoints:
-
- - Rapid prototyping or test applications can hardcode their credentials, because setting up the necessary infrastructure can be time consuming. It may also require service connections and other boilerplate work that reduce the velocity.
+  - For prototypes, use clearly fake values or a separate low-privilege test identity instead of embedding real credentials in source code.
 
 
 - [Sabotage: Code added to popular NPM package wiped files in Russia and Belarus | Ars Technica](https://arstechnica.com/information-technology/2022/03/sabotage-code-added-to-popular-npm-package-wiped-files-in-russia-and-belarus/)
@@ -248,11 +244,7 @@ A developer inserted malicious code into the popular open-source package, node-i
 
 ### Secure resource and Managed Secrets and Key Management Service
 
-#### How to store keys in KeyVault
-
-#### How to get keys in pipeline
-
-#### Using service principals
+Store secrets in a managed vault and grant only the pipeline identity that needs them permission to read them. Prefer short-lived, federated credentials to long-lived service-principal secrets where supported.
 
 - When you open your door to your house, you use a key which is a proxy for authenticating you to access the house (through authorization.) When using an API, you can use an API key, which is similar. It authenticates you to the service, and the API's backend authorizes you to make requests. The issue with this approach is that it is not tied to an identity, that is, whoever has the key is the person who is allowed to make the requests. This is not good because many people can use the same key, or someone can steal it. They are also difficult to rotate, as doing so requires scanning your entire codebase, rotating them, and replacing them.
 
@@ -264,7 +256,7 @@ A developer inserted malicious code into the popular open-source package, node-i
 
 - I don't need to know or see what the keys are. A better approach is to dynamically inject them into the environment at runtime, using a secure key provider that stores them in a vault. When requesting them, the provider should authenticate and authorize me to access the keys.
 
-- The issue with this approach however is that the keys are still available to the application, and the application may accidentally log the keys, or a hacker may inject malicious code into the pipeline to access the keys. Additionally, developers may have to copy the keys locally to do testing and may unintentionally leak them. Since there are no ACLs on the keys, anyone with the keys can still use them and waste resources.
+- Secrets injected at runtime remain accessible to the receiving process and can be leaked by logs or malicious code. Limit the identity, scope, lifetime, and network access; use separate test credentials for local development.
 
 - A better approach is to not use keys at all, or, to never allow the user access to see the key.
 
@@ -278,7 +270,7 @@ A developer inserted malicious code into the popular open-source package, node-i
 
 - Storing the key in a secure location helps, but the key still exists in plaintext. It might be behind authentication, for example. It's still injected in plaintext and passed to the API, so your program still has to see it. It might be injected into environment variables, which allows attackers to view it. It doesn't matter how secure you store it, whether it's in an HSM, at the end of the day, it's in plaintext.
 
-- A better solution would be to use token-based auth, and authenticate against an identity. It is still possible for attackers to retrieve the token and authenticate against your API. However, you now know precisely when and where the token was compromised, and will know that it expires in a few hours (or less), compared to an API key that might exist anywhere for any length of time.
+- A better solution would be to use token-based auth, and authenticate against an identity. It is still possible for attackers to retrieve the token and authenticate against your API. A short-lived token limits the exposure window and may improve auditing, but its theft may not be immediately detectable and revocation depends on the provider.
 
 - Think about what would happen if the API key was released. Would they be able to run up costs? Or, is it restricted to a certain rate limit? Would it be an annoyance, or could they access customer data?
 
@@ -642,7 +634,7 @@ That’s it! You’ve now set up GPG signing for your Git commits. This adds a l
 
 - Reproducibility is a gradient as it is not possible to know for sure if something is truly reproducible forever. For example, the kernel could change, there could be a one in a million race condition, etc. It depends on the effort required to make the build match a hash. If the hash is agreed upon for multiple parties, then it can be accepted as the truth.
 
-- Stronger version of reproducible builds: cryptographic signing
+- Signing authenticates an artifact; it complements reproducible builds but does not establish reproducibility.
 
 #### Importance of Reproducible Builds
 
@@ -668,7 +660,7 @@ That’s it! You’ve now set up GPG signing for your Git commits. This adds a l
 
 - can bisect the pipeline easier
 
-- security (a hacker can't inject something that wasn't there before)
+- security (independent rebuilds can help detect changes introduced in a build environment, subject to the trust placed in the source and build tools)
 
 - reliability (the same build is built on the dev machine as is on the ci)
 
@@ -729,11 +721,10 @@ This case study stresses the need for increased vigilance at both the source and
 
 ```csharp
 // example of non-determinism
-async Task<Task> DoWork(int id)
+async Task DoWork(int id)
 {
     await Task.Delay(TimeSpan.FromSeconds(1));
     Console.WriteLine(id);
-    return Task.CompletedTask;
 }
 
 var tasks = new List<Task>();
@@ -748,7 +739,7 @@ await Task.WhenAll(tasks.ToArray());
 // produces different output depending on when you run it
 ```
 
-Sleep is only sleeping for a second; however, it is not exactly a second each time. This is probably jitter, which is not really related to non-determinism.
+The delay resumes approximately one second later; scheduling jitter can change the order in which the concurrent tasks print.
 
 ```csharp
 // example of jitter
@@ -793,7 +784,7 @@ for (int i = 0; i < 10; i++)
 
  - Storing and tracking build information: This can be useful for maintaining a historical record of builds, and for troubleshooting issues with reproducibility.
 
- - Python pipenv package has a pip.lock file or a similarly-named file that allows for repro'able builds. Also nix is popular.
+ - Pipenv uses `Pipfile.lock` to record resolved dependencies, which helps make installs repeatable. Also nix is popular.
 
  - Using deterministic packaging tools: Some packaging tools, such as nix or guix, use deterministic build processes that produce the same output for the same input, even across different machines. This can help ensure that builds are reproducible.
 
@@ -881,7 +872,7 @@ for (int i = 0; i < 10; i++)
 
  - 1\. **For Encryption:** After encrypting, decrypt the application and compare it with the original. If they match, it's likely reproducible unless there's an issue with the decryption tool.
 
- - 2\. **For Signing:** Remove the digital signature and then verify the application's consistency.
+  - 2\. **For Signing:** Verify signatures separately and compare the unsigned payloads or a documented normalized representation; do not treat a stripped signature as verified.
 
  - 3\. **For Obfuscation:** Use a consistent seed, preferably derived from the application's state before obfuscation. However, this depends on your security strategy and the capabilities of the library you're using.
 
@@ -903,7 +894,7 @@ for (int i = 0; i < 10; i++)
 
  4. You may have to play peekaboo with your archives.
 
- - If you save the hash of the file after it is downloaded, then you can theoretically find the same file if the file disappears from the internet
+  - Save both the artifact and its verified hash; a hash alone cannot restore a missing file.
 
  - [Rule of three (statistics) - Wikipedia](<https://en.wikipedia.org/wiki/Rule_of_three_(statistics)>)
 
@@ -913,7 +904,7 @@ for (int i = 0; i < 10; i++)
 
  - [onekey-sec/unblob: Extract files from any kind of container formats (github.com)](https://github.com/onekey-sec/unblob)
 
- 1. sudo docker run -it \--rm \--pull always -v \~/extract:/data/output -v \~/files:/data/input ghcr.io/onekey-sec/unblob:latest /data/input/test.bin
+  1. Use an isolated analysis environment and a vetted, pinned version of an extraction tool such as unblob when examining untrusted archives.
 
  - If it's a compressed file, decompress it
 
@@ -1026,17 +1017,13 @@ for (int i = 0; i < 10; i++)
 
 - Additional troubleshooting tips:
 
-  1. Use strace to determine which files are being used
-
-strace -xx -yy -e read,openat -o output.log bash -c 'cd .. && ls'
-
-  2. Extract the `openat(...)` file paths from the log
+  1. Use `strace` to observe file operations, taking care not to expose sensitive data in its logs:
 
 ```bash
-grep -oP 'openat\([A-Z\_]+, "\K([\x0-9a-f]+)' strace_output.log
+strace -f -e trace=file -o strace.log ./build.sh
 ```
 
-  3. Also need command to programmatically parse read calls (output is in hex) so need to decode it
+  2. Inspect the log for unexpected inputs and compare them across builds.
 
  5. Code obfuscation and/or encryption can cause the artifacts to appear completely different each time. Make sure that the intermediate stages are reproducible before encryption. However, since the encryption layer can't in and of itself be verified, there is a level of trust required at that stage (e.g., The encryption process inserts untrusted code.) Deterministic obfuscation (e.g., a seed?)
 
@@ -1216,7 +1203,7 @@ Offset Code Type1 Size1 @Addr1 + Type2 Size2 @Addr2
 
 **Commands from your list causing non-reproducibility:**
 
-Based on the analysis, these commands from the provided list inherently break reproducibility because they fetch the latest versions of software/scripts, clone default branches, or use volatile base image tags:
+The following patterns can undermine reproducibility when their inputs are not pinned or verified. Some can be made reproducible with a controlled package snapshot and other fixed inputs:
 
 **1. OS Package Management (Fetching Latest):**
 
@@ -1283,7 +1270,7 @@ Yes, beyond those explicitly in your list, other patterns can cause non-reproduc
 
 To achieve reproducible builds, you should always aim to:
 
-- Pin base image versions using specific tags or digests (`sha256:...`).
+- Pin base images by digest (`sha256:...`); tags can be moved.
 - Pin package versions explicitly in `apt-get install`, `yum install`, etc.
 - Use lock files (`package-lock.json`, `composer.lock`, `Pipfile.lock`, `go.mod`/`go.sum`) for language dependencies.
 - Verify checksums (`sha256sum`, etc.) after downloading files with `curl`/`wget`.
@@ -1351,7 +1338,7 @@ To achieve reproducible builds, you should always aim to:
 
 ## The Trust Gap in Software Builds
 
-Free and open-source software promises transparency, but there is a gap between the source code and the binary that ships to users. Users must trust that the developer's build environment was uncompromised and that the resulting binary actually corresponds to the published source. Reproducible builds close this gap by making it possible for anyone to compile the same source and get a bit-for-bit identical output.
+Free and open-source software promises transparency, but there is a gap between the source code and the binary that ships to users. Users must trust that the developer's build environment was uncompromised and that the resulting binary actually corresponds to the published source. Reproducible builds help narrow this gap by enabling independent parties to compare the outputs of the same specified source and build environment; they do not prove the source or tools are safe.
 
 This talk ([31c3: Reproducible Builds — Closing the Trust Gap](https://1drv.ms/u/s!AOnf7tByrSaDlRE)) from Mike (Tor Project) and Seth (EFF) covers the core concepts:
 
@@ -1372,7 +1359,7 @@ This talk ([31c3: Reproducible Builds — Closing the Trust Gap](https://1drv.ms
 
 ## Generating an SBOM in GitHub Actions
 
-A Software Bill of Materials (SBOM) is a machine-readable inventory of all components in your software. GitHub can generate one automatically for your repository, or you can produce one as part of your CI pipeline.
+A Software Bill of Materials (SBOM) is a machine-readable inventory of identified software components. Its completeness depends on the data source and scanner. GitHub can generate one automatically for your repository, or you can produce one as part of your CI pipeline.
 
 ### Option 1: GitHub's built-in dependency graph export
 

@@ -1,4 +1,6 @@
-To create and publish a new NPM package to GitHub Artifacts (assuming you want to use GitHub Packages as your artifact repository), follow these detailed instructions. This guide will also show you how to create three versions of your package.
+# Publishing npm Packages to GitHub Packages
+
+This guide creates and publishes a scoped npm package to GitHub Packages, then illustrates how to publish subsequent versions.
 
 ### Step 1: Set Up Your Project
 
@@ -40,33 +42,31 @@ module.exports = greet;
 
 1. **Authenticate to GitHub Packages:**
 
-You need to authenticate with GitHub Packages to publish your package. Create a `.npmrc` file in your project root:
+Configure the scope and registry in a project `.npmrc` file. Reference a token through an environment variable instead of putting a literal token in the file:
 
 ```
 
-//npm.pkg.github.com/_authToken=TOKEN
+//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
 
 @YOUR-USERNAME:registry=https://npm.pkg.github.com
 
 ```
 
-Replace `TOKEN` with your personal access token (PAT) from GitHub (make sure it has the appropriate scopes for package publication), and `YOUR-USERNAME` with your GitHub username.
+Replace `YOUR-USERNAME` with your GitHub account or organization scope. Set `NODE_AUTH_TOKEN` securely in your environment to a credential with the permissions required for the operation. Do not commit a literal token or print it in logs; in GitHub Actions, prefer an appropriately scoped workflow token where supported.
 
 2. **Update `package.json`:**
 
-Add a `publishConfig` section to your `package.json` to specify the GitHub Packages registry:
+Add or update these fields in your `package.json`:
 
-
-"publishConfig": {
-
-"registry": "https://npm.pkg.github.com/@YOUR-USERNAME"
-
-},
-
-"name": "@YOUR-USERNAME/my-npm-package",
-
-"version": "1.0.0"
-
+```json
+{
+  "name": "@YOUR-USERNAME/my-npm-package",
+  "version": "1.0.0",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  }
+}
+```
 
 Replace `YOUR-USERNAME` with your GitHub username.
 
@@ -138,7 +138,7 @@ npm publish
 
 ```
 
-How do I consume this package on GitHub on my developer's machines? They would also need to create their .npmrc file (not committed to Git) with the aforementioned content. You may not want to give all developers package publish permissions.
+Developers consuming a private package need access to it and their own read-authorized credentials. They can use the same scope-to-registry configuration while keeping their token in a user-level configuration or environment variable. Read access does not require granting package publishing permissions.
 
 ## Artifacts vs. Packages: Choosing the Right Registry
 
@@ -154,7 +154,7 @@ For resources that cannot move to the cloud (special servers, shared file drives
 
 ### Proxying public registries
 
-Rather than pulling packages directly from public registries (npmjs.org, Docker Hub, PyPI), consider routing through a **private registry proxy** (e.g., Nexus, Artifactory, or GitHub Packages with upstreaming). Benefits include:
+Rather than pulling packages directly from public registries (npmjs.org, Docker Hub, PyPI), consider a private registry or proxy with suitable upstream and caching support, such as Nexus or Artifactory. Depending on its configuration, benefits can include:
 
 - Control over which package versions are allowed in your organization.
 - Ability to detect and block potentially malicious downloads.

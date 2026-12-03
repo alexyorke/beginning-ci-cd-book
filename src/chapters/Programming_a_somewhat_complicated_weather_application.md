@@ -1,4 +1,4 @@
-﻿## Programming a somewhat complicated weather application
+## Programming a somewhat complicated weather application
 
 This section explores CI/CD through the practical lens of building a sophisticated weather application. We'll dissect key features and demonstrate structuring a CI/CD pipeline using GitHub Actions.
 
@@ -114,10 +114,7 @@ This provides a nice name we can use later and helps us inventory and group our 
 
 1\. **Install using Homebrew (recommended):**
 
-- First, install Homebrew by opening Terminal and running:
-
-
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+- Install Homebrew using the current instructions on its official website, after reviewing the installer and its requirements.
 
 
 - Once Homebrew is installed, install Git by typing:
@@ -262,107 +259,11 @@ npm install axios
 
 ```
 
-We need to access a weather API, but we're faced with a challenge regarding how to securely handle the API key. Storing the key directly in our code is not an option as it poses a security risk. If the key were to be leaked, it would be difficult to track and audit its usage.
+A browser application cannot keep an API secret: any `REACT_APP_` value is embedded in the client bundle. Keep the weather-provider credential on a backend or API gateway, and have the browser call a controlled endpoint such as `/api/weather`. Configure that endpoint to request metric units from the provider, authenticate and rate-limit callers as appropriate, and return only the data the UI needs.
 
-To manage this securely for now, we will store the API key locally in a file named .env.local, which contains environment-specific data. Our React application will be configured to read from this .env file, allowing it to make calls to the API endpoint locally during development.
+The following component assumes that `/api/weather?city=London` already exists and returns a JSON object containing `name`, `main.temp` in Celsius, and a `weather` array. Configure a development proxy or use the backend's configured origin when running locally; the component alone does not create that endpoint.
 
-Later, we will explore solutions for safely using the API key in a production environment, ensuring it remains secure while accessible to the application.
-
-**Aside**
-
-### Understanding the Build Process:
-
-- **Compiled Files**: The files in the `dist` folder are the result of the compilation process. For example, if you're using a framework like React, the `npm run build` command transforms React code into plain JavaScript. This is necessary because browsers cannot interpret React code directly; they only understand JavaScript.
-
-- **Deployment Preparation**: The `dist` folder contains the compiled version of your application, which is what you will deploy. This folder holds all the static files required to run your application on any standard web server.
-
-### Why Compilation Matters:
-
-The compilation step is crucial because it translates code from development frameworks (like React) into a format that can be executed by a web browser, typically JavaScript, HTML, and CSS. This process ensures compatibility across different environments and optimizes performance for production.
-
-**Aside end**
-
-First create a .env.local file in the weather-app folder.
-
-Replace the content of the dot env file with this.
-
-REACT_APP_WEATHER_API_KEY=your_actual_api_key_here
-
-Then make sure to add the .env.local file to your .gitignore file. Do not commit the .env.local file.
-
-3\. **Create a Component to Fetch Weather Data:**
-
-- In the `src` folder, create a new file called `Weather.js`.
-
-- Use Axios to fetch weather data from your chosen API and display it. Here's a simple example using OpenWeatherMap:
-
-```jsx
-
-import React, { useState, useEffect } from 'react';
-
-import axios from 'axios';
-
-function Weather() {
-
-const [weather, setWeather] = useState(null);
-
-useEffect(() => {
-
-const fetchWeather = async () => {
-
-try {
-
-const apiKey = process.env.REACT_APP_WEATHER_API_KEY;
-
-const response = await axios.get(`http://api.openweathermap.org/data/2.5/weather?q=London&appid=${apiKey}`);
-
-setWeather(response.data);
-
-} catch (error) {
-
-console.error("Error fetching weather", error);
-
-}
-
-};
-
-fetchWeather();
-
-}, []);
-
-return (
-
-<div>
-
-{weather ? (
-
-<div>
-
-<h1>{weather.name}</h1>
-
-<p>Temperature: {weather.main.temp}°C</p>
-
-<p>Condition: {weather.weather[0].description}</p>
-
-</div>
-
-) : (
-
-<p>Loading weather\...</p>
-
-)}
-
-</div>
-
-);
-
-}
-
-export default Weather;
-
-```
-
-**Corrected example (rendering-safe):**
+Create `src/Weather.js`:
 
 ```jsx
 import React, { useState, useEffect } from 'react';
@@ -370,40 +271,30 @@ import axios from 'axios';
 
 function Weather() {
   const [weather, setWeather] = useState(null);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
-    const fetchWeather = async () => {
-      try {
-        const apiKey = process.env.REACT_APP_WEATHER_API_KEY;
-        const response = await axios.get(
-          `http://api.openweathermap.org/data/2.5/weather?q=London&appid=${apiKey}`
-        );
-        setWeather(response.data);
-      } catch (error) {
-        console.error('Error fetching weather', error);
-      }
-    };
-
-    fetchWeather();
+    const controller = new AbortController();
+    axios.get('/api/weather', { params: { city: 'London' }, signal: controller.signal })
+      .then(response => setWeather(response.data))
+      .catch(err => {
+        if (!axios.isCancel(err)) setError(true);
+      });
+    return () => controller.abort();
   }, []);
 
+  if (error) return <p>Unable to load weather.</p>;
+  if (!weather) return <p>Loading weather...</p>;
   return (
     <div>
-      {weather ? (
-        <div>
-          <h1>{weather.name}</h1>
-          <p>Temperature: {weather.main.temp}°C</p>
-          <p>Condition: {weather.weather[0].description}</p>
-        </div>
-      ) : (
-        <p>Loading weather...</p>
-      )}
+      <h1>{weather.name}</h1>
+      <p>Temperature: {weather.main.temp}°C</p>
+      <p>Condition: {weather.weather[0].description}</p>
     </div>
   );
 }
 
 export default Weather;
-
 ```
 
 ### Step 5: Include the Weather Component in Your App
@@ -442,7 +333,7 @@ export default App;
 
 ```
 
-You will then have to restart the application to pick up the changes in the .env.local file.
+Restart the development server after changing its configuration.
 
 To test your application locally, begin by running the following commands in your terminal:
 
@@ -454,7 +345,7 @@ npm run build
 
 ```
 
-This command compiles your application and outputs the build files to the `dist` folder. Inside, you'll find several new files, including an `index.html` file, potentially some CSS files, and JavaScript files.
+For Create React App, this command outputs the production files to the `build` folder. Inside, you'll find several new files, including an `index.html` file, potentially some CSS files, and JavaScript files.
 
 2\. **Start the Application**:
 
@@ -464,23 +355,13 @@ npm run start
 
 ```
 
-When you run the application, you should see that the API key has been successfully injected into the URL. In my case, since I didn't add my API key yet, there is an error.
+When the backend endpoint is configured and reachable, the application should display the returned weather. If the endpoint is missing or the provider request fails, it displays an error.
 
-![](./images/image70.png)
+Never commit API keys or expose them in client-side bundles. Secret scanning can detect some credentials, but coverage and revocation vary by provider; it is not a guarantee. If a key is exposed, revoke or rotate it and investigate its use.
 
-Using the API key in production as we currently do is not ideal because it is exposed to the public. This exposure will lead to unauthorized use, resulting in significant charges or DDoS attack, meaning that our API quota will be exceeded. Fortunately, we're currently using a free version of the API, which limits the financial risk but not the operational risk; excessive fake requests could still deny legitimate users access.
+A backend or gateway can retrieve provider credentials at runtime from a service such as Azure Key Vault. Restrict access to that secret and protect the endpoint; keeping the key off the client does not by itself prevent abusive requests.
 
-**Aside**
-
-**Important Security Note Regarding GitHub:**
-
-When you commit an API key to a public GitHub repository, GitHub's secret scanning tool detects and invalidates exposed API keys for about 30 to 40 different providers within minutes. However, this window is sufficient for attackers to compromise your key before it's invalidated, leading to potential security breaches and loss of provider trust. It's crucial to never commit API keys to public repositories to avoid these risks. For more details on GitHub's secret scanning and best practices, you can refer to GitHub's documentation on secret scanning [About secret scanning - GitHub Docs](https://docs.github.com/en/code-security/secret-scanning/about-secret-scanning#about-secret-scanning-alerts-for-users)
-
-**End aside**
-
-To securely store and manage these API keys, you can utilize Azure Key Vault. By integrating Azure Key Vault, you can inject API keys at runtime through custom endpoints, ensuring secure key management.
-
-If you have an existing API consider using the Azure API Management Service. This service acts as a wrapper for existing APIs, adding valuable features such as authentication, rate limiting, quota management, and URL rewriting. In particular, we will leverage the URL rewriting capability to automatically append the API key and secret from the Key Vault to requests on our backend. This will hide the API key from the public URL and prevent it from being mis-used. Note that an attacker could still call our API multiple times to initiate a DDoS on our API Key, but we will get into rate limiting later.
+If you have an existing API consider using the Azure API Management Service. This service acts as a wrapper for existing APIs, adding valuable features such as authentication, rate limiting, quota management, and URL rewriting. In particular, we will leverage the URL rewriting capability to automatically append the API key and secret from the Key Vault to requests on our backend. The provider key stays on the gateway, but callers may still abuse the endpoint. Protect it with authentication and rate limits, and avoid logging secret-bearing upstream URLs.
 
 Here's how to set this up using Azure API Management Service:
 
@@ -502,7 +383,7 @@ Here's how to set this up using Azure API Management Service:
 
 6\. **Key Injection and Endpoint Configuration**: Adjust the backend settings to append the API key to incoming requests:
 
-- Modify the service URL to `http://httpbin.org/anything` and save the changes.
+- Modify the service URL to `https://httpbin.org/anything` and save the changes.
 
 In the below example, use the pretend API key listed below. This is because we are just testing our endpoint with a public server and we don't want to leak our actual API key.
 
@@ -568,65 +449,15 @@ Add the following policy to the inbound request:
 
 At select save, then go back to the Test tab and then we run the request. You should get the following response or something very similar to it.
 
-This is the expected response:
+The response includes the fake key in its query arguments, for example:
 
-{
+```json
+{ "args": { "api-key": "12345678901" } }
+```
 
-"args": {
+Never send a real credential to this test service or include subscription keys and other request headers in published examples.
 
-"api-key": "12345678901"
-
-},
-
-"data": "",
-
-"files": {},
-
-"form": {},
-
-"headers": {
-
-"Accept": "\*/\*",
-
-"Accept-Encoding": "gzip,deflate,br,zstd",
-
-"Accept-Language": "en-US,en;q=0.9,en-CA;q=0.8",
-
-"Cache-Control": "no-cache, no-store",
-
-"Host": "httpbin.org",
-
-"Ocp-Apim-Subscription-Key": "986369bd5e1943aaac81cd4e87bde4f0",
-
-"Referer": "https://apimanagement.hosting.portal.azure.net/",
-
-"Sec-Ch-Ua": ""Microsoft Edge";v="125","Chromium";v="125","Not.A/Brand";v="24"",
-
-"Sec-Ch-Ua-Mobile": "?0",
-
-"Sec-Ch-Ua-Platform": ""Windows"",
-
-"Sec-Fetch-Dest": "empty",
-
-"Sec-Fetch-Mode": "cors",
-
-"Sec-Fetch-Site": "cross-site",
-
-"X-Amzn-Trace-Id": "Root=1-66497521-4a028b2a52bd9d212f00e4db"
-
-},
-
-"json": null,
-
-"method": "GET",
-
-"origin": "154.5.165.200,13.91.254.72, 51.8.19.165",
-
-"url": "https://httpbin.org/anything?api-key=12345678901"
-
-}
-
-To ensure proper setup, start by creating a new Azure Key Vault and add a fake API key initially. This approach helps verify system functionality without exposing your real API key, especially since HttpBin is not secure for testing on a public website. Once you confirm that the system works as expected with the fake key, replace it with the actual API key. Additionally, update the endpoint to point to the actual weather API. Finally, conduct an end-to-end test by sending a sample request to see if everything is functioning correctly.
+To ensure proper setup, start by creating a new Azure Key Vault and add a fake API key initially. This approach helps verify system functionality without exposing your real API key, especially since HttpBin is not secure for testing on a public website. Once you confirm that the system works as expected with the fake key, replace it with the actual API key. Additionally, update the endpoint to point to the actual weather API. Before using a real key, change the backend to the actual weather provider over HTTPS and ensure neither logs nor responses expose the key. Then conduct an end-to-end test.
 
 Here's how to do that.
 
@@ -678,7 +509,7 @@ Here's how to do that.
 
 - Save your changes.
 
-Now, update the policy to the following:
+For this test, keep the named value fake. The following policy sends it to the public httpbin service; never use a real secret with this backend:
 
 ```
 <!--
@@ -738,7 +569,7 @@ Now, update the policy to the following:
 </policies>
 ```
 
-Now, you can use your base URI instead of calling the API directly. In my case, this is mine: [https://my-api-management-service.azure-api.net](https://my-api-management-service.azure-api.net). In the React code, replace the call to the weather API endpoint with this URL.
+After changing the gateway backend to the real weather provider, configure its operation to forward the requested location and metric units, and arrange for the frontend’s `/api/weather` route to reach that operation. The httpbin policy above is only a connectivity test; it does not provide weather data.
 
 You should be able to send a sample request to our API in the API Management service and you should be able to get a response back from the weather application.
 
@@ -760,7 +591,7 @@ To write effective tests for the `Weather` component and to make the application
  Extract the logic that fetches data from the API into a separate function or custom hook. This separation makes it easier to test the fetching logic independently from the component's rendering logic.
 
 2. **Use Environment Variables Judiciously:** 
- Ensure environment variables are used properly and securely, especially when building and testing. For production builds, consider server-side fetching or secure client-side API key handling mechanisms.
+ Ensure environment variables are used properly and securely, especially when building and testing. Keep provider credentials on the server or gateway, never in browser environment variables or bundles.
 
 3. **Error Handling:** 
  Add more robust error handling and loading state management to improve user experience and make testing these states easier.
@@ -774,7 +605,7 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 
 // Data fetching logic extracted to a custom hook
-function useWeather(apiKey) {
+function useWeather() {
   const [weather, setWeather] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -782,9 +613,9 @@ function useWeather(apiKey) {
   useEffect(() => {
     async function fetchWeather() {
       try {
-        const response = await axios.get(
-          `http://api.openweathermap.org/data/2.5/weather?q=London&appid=${apiKey}`
-        );
+        const response = await axios.get("/api/weather", {
+          params: { city: "London" },
+        });
         setWeather(response.data);
         setLoading(false);
       } catch (error) {
@@ -794,14 +625,13 @@ function useWeather(apiKey) {
     }
 
     fetchWeather();
-  }, [apiKey]);
+  }, []);
 
   return { weather, loading, error };
 }
 
 function Weather() {
-  const apiKey = process.env.REACT_APP_WEATHER_API_KEY;
-  const { weather, loading, error } = useWeather(apiKey);
+  const { weather, loading, error } = useWeather();
 
   if (loading) return <p>Loading weather...</p>;
   if (error) return <p>Error fetching weather</p>;
@@ -923,7 +753,7 @@ jobs:
 5. **Artifact Upload:** 
  Uses `actions/upload-artifact` to preserve build artifacts (since the runner is ephemeral).
 
-After updating, push the commit to your branch and create a pull request. The build will run, and you won’t be allowed to merge until the pipeline completes successfully.
+After updating, push the commit to your branch and create a pull request. The build will run; configure branch protection or a ruleset to require its successful status before merging.
 
 ---
 
@@ -1027,7 +857,7 @@ Follow the on-screen instructions to log in to your Azure account.
 
 - Specify "index.html" as the index document name and "404.html" as the error document path.
 
-Make sure to disable storage account key access.This is important because Georgia county keys can be used to access your BLOB container from almost anywhere with.A weak form of authentication. This is just essentially a password. We're gonna be using something instead called a managed identity or a Federated credential.
+Consider disabling shared-key access after confirming that all clients support Microsoft Entra ID authentication. Storage account keys are powerful shared credentials; the example below uses a federated identity instead.
 
 ![](./images/image8.png)
 
@@ -1043,7 +873,7 @@ To upload an HTML file named `index.html` from your local machine to the '\$web`
 
 
 ```bash
-az storage blob upload --account-name cicdbookweb --container-name '$web' --name index.html --file /local/path/to/index.html
+az storage blob upload --auth-mode login --account-name cicdbookweb --container-name '$web' --name index.html --file /local/path/to/index.html
 ```
 
 
@@ -1053,7 +883,7 @@ Confirm that your file has been successfully uploaded to the blob container:
 
 ```bash
 
-az storage blob list --container-name cicdbookweb --output table
+az storage blob list --auth-mode login --account-name cicdbookweb --container-name '$web' --output table
 
 ```
 
@@ -1063,7 +893,7 @@ az storage blob list --container-name cicdbookweb --output table
 
 - Go to the Azure portal, click on "Create a resource", find and select "CDN".
 
-- Choose or create a CDN profile and select a pricing tier (Standard Microsoft is recommended).To defaults and click.Next.
+- Choose or create a CDN profile and select a supported pricing tier. Configure its origin to use the storage account’s static website endpoint, then review and create it.
 
 ![](./images/image27.png)
 
@@ -1101,6 +931,7 @@ on:
 permissions:
   actions: read
   contents: read
+  id-token: write
 jobs:
   deploy:
     if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
@@ -1113,15 +944,19 @@ jobs:
           path: path/to/artifacts
           github-token: ${{ secrets.GITHUB_TOKEN }}
           run-id: ${{ github.event.workflow_run.id }}
+      - name: Sign in to Azure with a federated identity
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Upload to Azure Blob Storage
-        env:
-          AZURE_STORAGE_CONNECTION_STRING: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
-        run: az storage blob upload-batch --source path/to/artifacts --destination '$web' --overwrite
+        run: az storage blob upload-batch --auth-mode login --account-name cicdbookweb --source path/to/artifacts --destination '$web' --overwrite
 ```
 
 - **Secure Your Workflow**:
 
-- Store your Azure storage connection string in GitHub Secrets to keep it secure.
+- Configure an Entra application or managed identity with a GitHub federated credential for this workflow and grant it Storage Blob Data Contributor on the target account. Set the three repository variables to the corresponding IDs. Restrict the federated credential to trusted repository and branch or environment claims.
 
 Now if you go to the URL corresponding to the Azure CDN, potentially after 5 or 6 minutes for the CDN refresh, you should see your React application along with the weather app.
 
@@ -1149,7 +984,7 @@ Workflow Structure and Naming:
 
 - Use concise job names (ideally under 18 characters) for clear visibility in the GitHub interface.
 
-- Structure workflows strategically to maximize parallelism. For example, separate build and deploy stages can run concurrently.
+- Run independent jobs in parallel, but make deployment depend on the successful build it deploys.
 
 Example Workflow:
 
@@ -1195,7 +1030,7 @@ That workflow is displayed as follows.
 
 ![](./images/image47.png)
 
-No steps in the "deploy" job start until the "build" job is complete. This is because the "deploy" job has a "needs" on the build job.
+The example above has independent build and test jobs; they may run concurrently. To make deployment wait for both, add a deploy job with `needs: [build, test]`.
 
 There are few reasons why this is helpful. First, it is very clear from a glance which job(s) have succeeded and which were not executed. For example, if the build step failed, then the deploy wouldn't have succeeded. You can click on build to see its logs, just for its steps. The other reason is it is clear of the status of the deployment, and where the build currently exists. So, for example, say you do a deployment, then everyone can see that it is in the staging phase, and has not yet been deployed to production yet.
 
@@ -1215,7 +1050,7 @@ run-name: Pipeline run by @\${{ github.actor }} looks very useful for tracking r
 
 ![](./images/image38.png)
 
-If you try to start another instance of this workflow while it is running, then it will queue up and not run concurrently. This is important because otherwise you might have two scripts trying to deploy to production at the same time, which would cause a race condition (bad.)
+To avoid concurrent deployments, configure a GitHub Actions concurrency group. A group permits at most one running and one pending run; a newer pending run can replace an older pending run, so it is not a FIFO queue.
 
 You might want something like this,
 
@@ -1226,7 +1061,7 @@ You might want something like this,
 
 Which can indicate which release is currently being deployed and where they are at.
 
-You need GitHub Enterprise to set up pre-deployment checks (i.e., getting someone to approve before the next stage continues.) Since you are only allowed to specify five people per approval, then you can use teams (e.g., create a QA team, and a developer team) which should only use up two slots, but allow for more people to theoretically approve.
+Required reviewers and other environment protection rules depend on the repository’s visibility and GitHub plan. Check GitHub’s current environment documentation for eligibility and reviewer limits.
 
 A typical scenario is to get QA to approve before it moves to the next stage. Let's show how to set up this sample scenario.
 
@@ -1250,9 +1085,9 @@ First, you need to set up environments in your GitHub repository where you can s
 
 - Under "Environment protection rules", you can add required reviewers who must approve deployments to this environment.
 
-- Add the GitHub usernames of the individuals or teams who should approve deployments. For example, you can add a "QA team" that consists of a few people, and tey either all hae to approve or a single person has to approve.
+- Add the GitHub users or teams eligible to approve deployments. GitHub requires approval from one of the configured reviewers.
 
-- You can also specify other settings, such as wait timers or IP address restrictions if needed.
+- Where supported, configure other environment protection rules such as wait timers and deployment branch restrictions.
 
 - Click "Save protection rules".
 
@@ -1327,7 +1162,7 @@ Managing releases can be complex. Determining version numbers, categorizing chan
 
 GitHub Actions simplifies release management by tagging commits, auto-generating changelogs, and even refining commit messages into cohesive release notes, all within the deployment pipeline. You have to use one of the scripts or GitHub Actions below to do these releases as they do not occur automatically. Pre-release designations help track updates before production deployment.
 
-There are two main ways to do versioning. One way is called SemVer (semantic versioning) which consists of a major, minor, and build number. This is commonly used when developing APIs and libraries, as developers should be made aware of breaking changes.
+There are two main ways to do versioning. One way is called SemVer (semantic versioning) which consists of a major, minor, and patch number. This is commonly used when developing APIs and libraries, as developers should be made aware of breaking changes.
 
 The other way is an evergreen strategy, which involves using a continuous version, for example the git hash or the date. This is usually used for consumer facing applications, like Teams or Skype. There are some exceptions, for example, when considering a major redesign, you might use a major version (e.g., Teams v2.) When was the last time you thought about Chrome's version number? It sort of auto-updates using an ever-green version strategy.
 

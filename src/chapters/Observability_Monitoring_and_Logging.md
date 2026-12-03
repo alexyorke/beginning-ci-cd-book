@@ -188,5 +188,6 @@ Push the workflow file to trigger your first analysis. Results appear in your So
 **Notes:**
 
 - For reusable workflows, use `secrets: inherit` to pass `SONAR_TOKEN` securely.
-- For C/C++ projects, use the same action — it automatically installs the build wrapper.
+- C/C++ projects may require a build wrapper and additional configuration. Follow the scanner documentation for the language and build environment.
+- Pin third-party actions to a reviewed commit SHA for stronger supply-chain protection; `@master` is a moving reference.
 - Refer to the [SonarCloud documentation](https://docs.sonarcloud.io/) for language-specific configuration.

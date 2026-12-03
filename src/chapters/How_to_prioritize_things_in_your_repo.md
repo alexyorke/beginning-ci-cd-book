@@ -4,7 +4,7 @@ Prioritization is key:
 
 - Focus on high-impact tasks like fixing critical Dependabot alerts, updating the base image, and addressing performance bottlenecks in your pipeline.
 
-- Delegate or automate low-priority tasks like removing inactive user accounts, linting, and code formatting.
+- Automate repetitive maintenance such as linting and formatting. Review account access promptly: removing access when someone leaves can be security-critical.
 
 Proactive maintenance:
 
@@ -26,7 +26,7 @@ Workflow optimization:
 
 - Expect to revise your workflow as dependencies evolve.
 
-- Use caching, branch/file ignores, and selective test disabling for efficiency.
+- Use caching and carefully scoped branch or path filters for efficiency. Disable tests only with an explicit risk assessment, ownership, and a plan to restore coverage.
 
 - Analyze historical PR comments to identify recurring issues and proactively address them.
 

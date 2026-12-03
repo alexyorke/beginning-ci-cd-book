@@ -136,8 +136,8 @@ Below are several examples (from Heroku buildpacks) that illustrate how differen
 - **Clojure**
 
  - **Files:** project.clj
- - **Build:** `/bin/build` or `lien compile?`
- - **Test:** `lien test`
+ - **Build:** `lein compile` (where applicable)
+ - **Test:** `lein test`
  - [Heroku Buildpack Clojure](https://github.com/heroku/heroku-buildpack-clojure/blob/main/bin/detect)
 
 - **Python**
@@ -276,7 +276,7 @@ Setting up user accounts in GitHub Enterprise and ensuring secure access involve
 
 ![](./images/image31.png)
 
-When you first set up your GitHub Actions enterprise repository, you may want to change a few things in the general actions permissions. First, allow "enterprise" and select "non-enterprise" actions and reusable workflows. Specifically, you want to only allow actions created by GitHub and disable the repository-level self-hosted runners. This is because allowing actions created by GitHub is technically a trusted source. However, if you allow actions from the marketplace, you must be careful about the creators you're using. If you only reference the version hash of that workflow file, arbitrary code could be executed. There have been instances where such code was not amenable to what you're trying to run in your repository. Additionally, avoid using self-hosted runners as they might allow someone to control or modify outputs for your runners, potentially injecting malicious code.
+Review the organization's Actions policy and allow only actions and reusable workflows appropriate for its risk model. Review third-party code and pin actions to full commit SHAs where practical; a SHA prevents a tag from moving but does not prove the code is safe. Restrict self-hosted runners and keep untrusted pull-request code away from sensitive networks and credentials.
 
 ![](./images/image48.png)
 
@@ -333,7 +333,7 @@ For third-party application access policy, set the policy to "Access Restricted"
 
 ![](./images/image90.png)
 
-Under Personal Access Tokens, ensure the option "Allow access via fine-grained personal access tokens" is checked. This provides only the necessary permissions for users and applications to access your repositories and organization. Also, set "Do not require administrator approval" for creating tokens to avoid hassle, especially since tokens can expire quickly. Additionally, disable or restrict access via classic personal access tokens, as they lack fine-grained control and can allow excessive permissions unless needed for legacy support.
+Under Personal Access Tokens, configure fine-grained token access and administrator approval according to your organization's risk and access requirements. Grant only necessary permissions and restrict classic tokens where feasible. Prefer short-lived credentials or GitHub Apps for automation when supported.
 
 ![](./images/image17.png)
 
@@ -341,7 +341,7 @@ Under Scheduled Reminders, you may want to connect your Slack workspace to notif
 
 ![](./images/image39.png)
 
-Under Repository Policies, set the base permissions to "Write" for all organization repositories. This ensures members have the lowest necessary access level, and higher permissions granted elsewhere will override it. For repository creation, set it to "Disabled" so members can't create their own repositories, enhancing security.
+Under Repository Policies, choose the lowest base permission appropriate for the organization—often no access or read—and grant write access to specific teams where needed. Decide who can create repositories based on governance and collaboration needs.
 
 Disable repository forking to maintain a single source of truth and clear code control. Set outside collaborators to "Repository administrators allowed" to restrict who can invite external contributors.
 
@@ -385,7 +385,7 @@ When creating a runner, typically, you would use the OS that most of your team m
 
 ![](./images/image11.png)
 
-The instructions that github provides is for a stateful runner, much different from the runners cloud hosted by github. You will have to use kubernetes to re-create the nodes.
+The basic self-hosted runner setup is typically persistent, unlike an ephemeral runner that is replaced after a job. Ephemeral runners can be provisioned using virtual machines, containers, Kubernetes, or another suitable automation system.
 
 [Trace Context Level 3 (w3c.github.io)](https://w3c.github.io/trace-context/)
 
@@ -418,9 +418,7 @@ The Handbrake incident highlights several failures in their delivery mechanism:
 
 1. **Inadequate Server Security:** The attackers were able to exploit vulnerabilities on the download server, indicating insufficient security hardening, patching, or intrusion detection measures.
 
-2. **Lack of Code Signing:** Handbrake, at the time, didn't use code signing for their software releases. This means users had no way to cryptographically verify the authenticity of the downloaded file.
-
-3. **No Integrity Checks:** The absence of checksums or hashes alongside downloads meant users couldn't easily detect that the file had been tampered with.
+2. **Artifact verification:** Signed releases and independently authenticated checksums can help users verify what they download. A checksum obtained from the same compromised distribution channel alone does not establish authenticity.
 
 **Lessons Learned:**
 

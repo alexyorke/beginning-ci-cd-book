@@ -17,11 +17,10 @@ EOF
 * Break long commands across lines with `\` so each step is clear:
 
 ```bash
-find . -type f -name "*.txt" -exec wc -l {} + \
+find . -type f -name "*.txt" -exec wc -l {} \; \
   | awk '$1 >= 100' \
   | sort -nr \
-  | head -n 5 \
-  | awk '{print "File: " $2 " - Line Count: " $1}'
+  | head -n 5
 ```
 
 * Multi-line formatting improves **readability** for pipelines.
@@ -60,7 +59,7 @@ Combining matrix builds with `if` statements isn’t inherently wrong, but it of
 
 ## Designing Workflows with GitHub Actions
 
-A workflow is a YAML file in `.github/workflows/` describing triggers (`on:`), jobs, and steps. Runners are ephemeral by default; each workflow run starts from a clean machine image. Jobs can run in parallel; use `needs:` to create dependencies.
+A workflow is a YAML file in `.github/workflows/` describing triggers (`on:`), jobs, and steps. GitHub-hosted runners normally provide a fresh environment for each job; self-hosted runners may retain state between jobs unless configured otherwise. Jobs can run in parallel; use `needs:` to create dependencies.
 
 ### Minimal CI workflow skeleton
 
@@ -122,7 +121,7 @@ Path filters in `on: push: paths:` and `on: pull_request: paths:` use glob patte
 
 ### Testing Branch Glob Patterns Locally
 
-GitHub Actions uses the `minimatch` library under the hood to evaluate branch filters (the `branches:` key in your `on:` trigger). The following Node.js script replicates the exact options the runner uses, giving you a fast local feedback loop before you push.
+The following Node.js script uses `minimatch` to explore simple branch glob patterns locally. It is an approximation, not a complete implementation of GitHub's branch-filter rules: verify important patterns in a test workflow, especially when using ordered positive and negative patterns.
 
 ```javascript
 const { minimatch } = require('minimatch');
@@ -143,7 +142,7 @@ function testPatterns(items, pattern, options) {
 const itemsToTest = ['RELEASE/a', 'release/b', 'hotfix/a', 'feature/c'];
 const pattern = 'release/**';
 
-// These options match what the GitHub Actions runner passes to minimatch
+// Example options for this local comparison
 const minimatchOptions = { dot: false, nobrace: true, nocase: false, nocomment: true, noext: true };
 
 const result = testPatterns(itemsToTest, pattern, minimatchOptions);

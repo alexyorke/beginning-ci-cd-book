@@ -39,7 +39,7 @@ While CI/CD offers significant advantages in many contexts, it's not a universal
 2. **Highly Regulated Environments:** Industries with extremely strict regulatory oversight (e.g., certain medical devices, avionics, nuclear systems) often have mandatory, lengthy validation and approval processes for every change. While automation (CI) can still be valuable, continuous _deployment_ might be impractical or even prohibited. Compliance requirements (like those outlined in standards such as AAMI TIR45 for medical software) must take precedence.
 3. **Predominantly Manual, Complex Testing:** Some applications, especially those with highly complex, visual, or physically interactive components, might be exceptionally difficult or cost-prohibitive to test comprehensively through automation. If essential quality assurance relies heavily on extensive manual testing phases that cannot be easily shortened or parallelized, the "continuous" aspect of delivery will be inherently limited.
 4. **Severe Resource Constraints:** Implementing and maintaining CI/CD requires investment in tools (build servers, artifact repositories, monitoring systems), infrastructure (potentially cloud resources, test environments), and critically, personnel time for setup, training, and ongoing maintenance. Startups or organizations operating under very tight budgets may find these initial and ongoing costs prohibitive.
-5. **Highly Entrenched Monolithic Architectures:** While CI/CD _can_ be applied to monoliths, it's often significantly more challenging than with microservices or well-modularized applications. Long build and test times for the entire monolith can negate the rapid feedback loop that is central to CI/CD's benefits. Significant refactoring might be a prerequisite (see Chapter Y on Architecture).
+5. **Highly Entrenched Monolithic Architectures:** While CI/CD _can_ be applied to monoliths, it's often significantly more challenging than with microservices or well-modularized applications. Long build and test times for the entire monolith can negate the rapid feedback loop that is central to CI/CD's benefits. Significant refactoring might be a prerequisite.
 6. **Lack of Team Buy-in and Cultural Readiness:** CI/CD is as much a cultural shift as a technical one. It requires collaboration, shared responsibility, and a willingness to change established workflows. If development teams, operations, management, or other key stakeholders are resistant or lack understanding of the principles and benefits, the implementation will likely face significant hurdles.
 7. **Very Short Project Lifespans:** For temporary, one-off projects that won't undergo significant iteration or require long-term maintenance, the upfront effort to establish a sophisticated CI/CD pipeline is unlikely to be justified.
 8. **Significant Infrastructure Limitations:** Teams working in environments with poor connectivity or heavily restricted access to necessary resources might find the "continuous" nature of pulling code, running builds, and deploying artifacts impractical. Similarly, heavy reliance on external dependencies that are unreliable or unavailable for testing can break the flow.
@@ -97,7 +97,7 @@ While this chapter focuses on business considerations, a few technical prerequis
 1. **Version Control:** All code, tests, configuration, infrastructure definitions (IaC), and pipeline definitions must live in a version control system (like Git). This is non-negotiable.
 2. **Automated Build Process:** There must be a reliable, scriptable way to compile, build, and package the application without manual intervention.
 3. **Automated Testing:** A suite of automated tests (unit, integration, end-to-end) is critical for providing confidence in changes automatically. The ability to run these efficiently is key.
-4. **Testable Architecture:** The application's architecture should facilitate testing. Tightly coupled components or monoliths can make isolated testing difficult and slow down feedback loops. Practices like dependency injection and clear interfaces help. (See Chapter Y on Architecture).
+4. **Testable Architecture:** The application's architecture should facilitate testing. Tightly coupled components or monoliths can make isolated testing difficult and slow down feedback loops. Practices like dependency injection and clear interfaces help..
 5. **Infrastructure Provisioning:** The ability to create consistent environments (testing, staging, production) reliably and automatically, often through Infrastructure as Code (IaC), is essential for repeatable deployments.
 6. **Deployment Strategy:** A mechanism to deploy the application automatically and reliably, ideally with strategies for zero-downtime updates and quick rollbacks (e.g., blue-green, canary).
 7. **Monitoring and Telemetry:** Once deployed, robust monitoring is needed to understand application health, performance, and user behavior, providing feedback to the development loop. Focus on customer-centric metrics (e.g., time-to-interactive, error rates affecting users) rather than just server-level stats.
@@ -113,10 +113,6 @@ The ease and nature of CI/CD adoption can also be influenced by regional factors
 
 These differences underscore the need for a flexible approach, adapting practices to the local context rather than applying a rigid, one-size-fits-all model.
 
-Okay, let's continue building the chapter, moving into addressing common concerns, defining success, and outlining a path for adoption.
-
----
-
 ### Accelerating Without Cutting Corners: Addressing Fears and Building Confidence
 
 The prospect of integrating and deploying code much more frequently can initially seem daunting, even chaotic. Common concerns often revolve around a perceived loss of control and an increased risk of introducing bugs into production.
@@ -130,7 +126,7 @@ CI/CD, however, aims to _increase_ control and _reduce_ risk through several mec
 1. **Smaller Changes, Lower Risk:** Integrating small, incremental changes means each merge is less complex and easier to reason about. If a problem arises, it's typically contained within a smaller set of recent changes, making debugging significantly faster. It's like constantly treading down the grass path; small obstacles are easily noticed and dealt with, preventing them from becoming major blockages.
 2. **Automation as Strict Control:** Automated build and test pipelines provide consistent, repeatable checks. Unlike manual processes, automation executes instructions precisely, leaving no room for ambiguity or misinterpretation. A "green" pipeline provides a baseline level of confidence that critical functionality remains intact.
 3. **Early Feedback:** Automated tests run on every commit or pull request provide immediate feedback to developers, allowing them to fix issues while the context is still fresh in their minds. This contrasts sharply with finding bugs weeks or months later during a dedicated testing phase.
-4. **Controlled Exposure:** Techniques like feature flags allow new code to be deployed to production but kept hidden from end-users. This enables testing in the real production environment ("testing in production") without impacting customers, ensuring the feature is fully vetted before release.
+4. **Controlled Exposure:** Techniques like feature flags allow new code to be deployed to production but kept hidden from end-users. This can limit exposure while testing in production, but deployed code can still affect customers and a flag does not guarantee isolation or replace authorization checks.
 5. **Enhanced Visibility:** CI/CD tools and practices provide greater transparency into the development process, pipeline status, test results, and deployment outcomes.
 
 **More Control, Not Less:**
@@ -218,7 +214,7 @@ Throughout this process, prioritize building trust in the automation. Avoid over
 Your branching strategy significantly impacts your ability to practice CI/CD effectively. The goal is to facilitate frequent integration into the main line of development, avoiding long-lived branches that accumulate divergence and lead to painful "big bang" merges.
 
 - **Trunk-Based Development (TBD):** Often considered the ideal for CI/CD. Developers commit small changes directly to the main branch ("trunk") or use very short-lived feature branches (hours or days) that are merged quickly. Relies heavily on feature flags to manage incomplete features in production and robust automated testing. _Pros:_ Minimizes merge conflicts, promotes continuous integration. _Cons:_ Requires discipline, strong testing culture, and effective feature flag implementation.
-- **GitFlow/GitHub Flow (and variants):** Involve more structured use of branches (feature branches, release branches, hotfix branches). Can be suitable, especially when needing to support multiple released versions or when transitioning gradually. _Key Consideration:_ Feature branches _must_ be kept short-lived and integrated frequently (daily if possible) back into the main development branch to avoid deviating too far. Release branches should be used primarily for stabilization, not long-term feature development.
+- **GitFlow and GitHub Flow:** GitFlow uses dedicated development, release, and hotfix branches; GitHub Flow generally uses short-lived branches merged into the default branch. Can be suitable, especially when needing to support multiple released versions or when transitioning gradually. _Key Consideration:_ Feature branches _must_ be kept short-lived and integrated frequently (daily if possible) back into the main development branch to avoid deviating too far. Release branches should be used primarily for stabilization, not long-term feature development.
 - **Long-Lived Branches:** Generally discouraged in CI/CD for active development, as they represent delayed integration. However, they may be necessary for maintaining older, supported versions of software (maintenance branches). In this case, fixes might flow from the maintenance branch to the main trunk (or vice-versa, carefully managed).
 
 **Branching Hygiene and Anti-Patterns:**
@@ -230,10 +226,6 @@ Regardless of the chosen strategy, good hygiene is essential:
 - **Avoid Branching Anti-Patterns:** Be wary of practices like "Merge Paranoia" (avoiding merges), "Big Bang Merge" (delaying merges too long), "Branch Mania" (excessive branching), or "Spaghetti Branching" (merging between unrelated feature branches). These indicate process problems or misunderstandings that hinder integration. (Referencing Bird et al.'s work on branching patterns is useful here).
 
 The key is choosing a strategy that supports, rather than hinders, the core CI principle of integrating code early and often.
-Okay, let's dive into the common pitfalls, specific challenges like legacy systems, and how to manage the ongoing process.
-
----
-
 ### Avoiding the Pitfalls: Common CI/CD Anti-Patterns
 
 While CI/CD offers immense potential, poorly implemented practices can negate the benefits and even introduce new problems. Recognizing and avoiding common anti-patterns is crucial for sustained success.
@@ -260,7 +252,7 @@ While CI/CD offers immense potential, poorly implemented practices can negate th
 
 - **The Anti-Pattern:** Pipeline definitions, scripts, or infrastructure code are not stored in version control (`R10: Pipeline related resources are not versioned`). Applications use dependencies with loose version ranges (e.g., `latest` or `*` in `package.json`) without a lock file (`package-lock.json`, `yarn.lock`), meaning dependencies can change unexpectedly between builds (`R10: "negatively impacts the reproducibility..."`). A central artifact repository for build outputs is missing (`D2: Missing artifacts' repository`). Explicit dependency management tools aren't used (`BP18: Dependency management is not used`).
 - **Why It's Bad:** Lack of versioning makes changes untraceable and rollback difficult. Unpinned dependencies lead to non-reproducible builds – the same code commit might build successfully one day and fail the next due to an upstream change, causing confusion and "ghost" bugs. Without an artifact repository, builds aren't centrally stored and managed.
-- **The Fix:** Version _everything_ related to the build and deployment process. Use lock files to pin dependency versions, ensuring reproducible builds. Update dependencies deliberately and test the changes. Use an artifact repository to store and version build outputs. Leverage package managers effectively.
+- **The Fix:** Version _everything_ related to the build and deployment process. Use lock files to constrain dependency versions and improve reproducibility; also control build tools, operating system, and other inputs. Update dependencies deliberately and test the changes. Use an artifact repository to store and version build outputs. Leverage package managers effectively.
 
 **5. Security Oversights:**
 
@@ -356,7 +348,7 @@ As an organization adopts CI/CD, particularly in larger projects or microservice
  - **Inventory:** Keep track of existing pipelines and their owners.
  - **Deprecation:** Have a clear process for phasing out old or unused pipelines. This might involve:
  - Notifying users.
- - Adding warnings or randomized failures to deprecated pipelines.
+ - Adding clear deprecation warnings and coordinating a migration deadline.
  - Reducing allocated resources (e.g., fewer runners).
  - Setting a firm decommissioning date.
  - Revoking associated secrets/tokens and cleaning up dependent resources.
@@ -375,10 +367,6 @@ Given that CI/CD is about _continuous_ improvement, when can you declare the ini
 - **It's Never Truly "Done":** While the initial project ends, the _practice_ of CI/CD requires continuous refinement, maintenance, and adaptation as technology, processes, and business needs evolve. Improvement is ongoing.
 
 Define clear, measurable completion criteria for the _migration project_ based on your initial business drivers, but recognize that optimizing and maintaining the CI/CD capability is a continuous, ongoing effort.
-
-Okay, let's craft the concluding sections of the chapter, focusing on specific persistent challenges like database migrations, practical choices, and the essential activities required after the initial setup.
-
----
 
 ### Persistent Challenges: The Database Dilemma
 
@@ -536,19 +524,13 @@ If the proprietary code is deeply integrated (different application behavior, li
 - The public repo's `main` branch is automatically synced to a `public` branch in the private repo (via a PAT stored as a GitHub secret and a push step in CI).
 - [Copybara](https://github.com/google/copybara) is a Google tool designed for this — it transforms and moves code between repositories, handling include/exclude rules cleanly.
 
-```yaml
-# In the public repo's workflow — push main to the private repo's public branch
-- name: Sync to private repo
-  run: |
-    git remote add private https://x-access-token:${{ secrets.PRIVATE_REPO_PAT }}@github.com/your-org/private-repo.git
-    git push private main:public --force
-  env:
-    PRIVATE_REPO_PAT: ${{ secrets.PRIVATE_REPO_PAT }}
-```
+For automated synchronization, use a dedicated identity with the least access needed, restrict the workflow to trusted changes, and protect the destination branch. Do not put a token in a remote URL or force-push without an explicit branch policy. Review synchronization rules carefully so private code cannot flow into the public repository.
 
 **Before open-sourcing:** Audit the full git history for secrets, credentials, and internal hostnames. A leaked credential in git history is as dangerous as one in live code.
 
 ### Companies Using the Open-Core Model
+
+Licenses and product editions change; verify the current terms for each product before adopting it.
 
 | Company | Open-source core | Proprietary layer |
 |---------|-----------------|-------------------|

@@ -27,10 +27,10 @@ rm -v old_file.txt
 #### Safety measure
 
 ```bash
-rm - old_file.txt
+rm -- -old_file.txt
 ```
 
-- Prevents rm from interpreting "-" as a command-line option by treating it as a file name.
+- `--` ends option parsing, allowing a filename beginning with `-` to be treated as an operand.
 
 ---
 
@@ -89,10 +89,10 @@ wget -q https://www.example.com/file.txt
 #### Updating a file if it has changed on the server
 
 ```bash
-wget -n https://www.example.com/file.txt
+wget -N https://www.example.com/file.txt
 ```
 
-- Downloads only if it has been modified since the last time it was downloaded. This can be useful, for example, if you want to update a file on your runner that is cached or restored. It uses the modification ETag (or similar) from the server to check for changes.
+- Uses timestamping to avoid downloading a file when the server's modification time indicates the local copy is current, subject to server support.
 
 ---
 

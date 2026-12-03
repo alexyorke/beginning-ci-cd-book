@@ -120,7 +120,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Login to Docker Hub
-        run: docker login -u ${{ secrets.DOCKER_HUB_TOKEN }}
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_HUB_TOKEN }}
 ```
 
 **Use temporary OpenID Connect (OIDC) tokens**
@@ -145,44 +148,18 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - uses: aws-actions/configure-aws-credentials@v1
+      - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::123456789012:role/GitHubActionsDeployRole
           role-session-name: GitHubActionsSession
+          aws-region: us-west-2
       - name: Deploy to S3
         run: aws s3 cp my-app.zip s3://my-bucket/
 ```
 
 **Code signing and verification**
 
-If you sign build artifacts, verify signatures before deployment.
-
-```yaml
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - name: Build and sign the artifact
-        run: |
-          make build
-          cosign sign my-app.zip
-```
-
-```yaml
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v3
-        with:
-          name: my-app
-      - name: Verify the signature
-        run: cosign verify my-app.zip
-      - name: Deploy the artifact
-        run: |
-          # Deploy your application...
-```
+If you sign build artifacts, preserve the signature and verification material with the artifact, and verify the expected signer and identity before deployment. Signing a local file and signing a container image use different commands; follow your signing tool's documentation for the artifact type and chosen key or identity.
 
 **Two-person rule and branch protection**
 
@@ -233,7 +210,7 @@ Use the `${{ secrets.SECRET_NAME }}` syntax in workflow files.
 
 ### Strategies for improved secret management
 
-- **Parameterization**: pass secrets via environment variables or arguments to scripts so the same scripts run locally and in CI.
+- **Parameterization**: pass secrets to the specific step that needs them, preferably via environment variables or standard input rather than command-line arguments that may be visible to other processes or logs.
 - **External secrets managers (example: Azure Key Vault)**:
   - Fetch secrets on demand using workload identity / service principals.
   - Prefer short-lived tokens; centralize auditing.
@@ -244,7 +221,9 @@ Use the `${{ secrets.SECRET_NAME }}` syntax in workflow files.
 
 ```yaml
 - name: Deploy
-  run: surge ./build myproject.surge.sh --token ${{ secrets.SURGE_TOKEN }}
+  env:
+    DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+  run: ./deploy.sh
 ```
 
 ```yaml
@@ -268,7 +247,10 @@ Use the `${{ secrets.SECRET_NAME }}` syntax in workflow files.
 
 ```yaml
 - name: Login to DockerHub
-  run: echo ${{ secrets.DOCKER_PASSWORD }} | docker login -u ${{ secrets.DOCKER_USERNAME }} --password-stdin
+  uses: docker/login-action@v3
+  with:
+    username: ${{ secrets.DOCKER_USERNAME }}
+    password: ${{ secrets.DOCKER_PASSWORD }}
 ```
 
 ```yaml
@@ -346,6 +328,7 @@ The Apache Airflow project addresses this with a two-checkout pattern:
   uses: actions/checkout@v3
   with:
     path: "main-airflow"
+    ref: ${{ github.event.repository.default_branch }}
 ```
 
 2. **Overwrite the CI script directory** with the main-branch version before running anything:
@@ -357,7 +340,7 @@ The Apache Airflow project addresses this with a two-checkout pattern:
     mv "main-airflow/scripts/ci" "scripts"
 ```
 
-This ensures that no matter what a PR changes inside `scripts/ci`, those changes are discarded before execution. Apply this pattern to any directory that contains scripts invoked by the CI pipeline but should remain under maintainer control.
+This replaces that directory with the version from the default branch. It does **not** make PR code trusted: tests, build files, dependencies, and other scripts can still execute code from the PR. Never expose privileged tokens, secrets, or persistent sensitive runners to untrusted PR code merely because the CI script directory was replaced. Use a trusted workflow and appropriate isolation and permissions.
 
 ---
 

@@ -44,7 +44,7 @@ Several tools can help you prevent and diagnose issues _before_ and _during_ wor
 
  - **Purpose:** Validate the basic syntax and formatting of your YAML files.
  - **Tools:**
- - **Online Validators:** Quick checks (e.g., [https://www.yamllint.com/](https://www.yamllint.com/)).
+ - **Local validators:** Run a YAML linter locally or in CI. Avoid pasting private workflow contents or credentials into third-party websites.
  - **`prettier`:** While primarily a code formatter, it can enforce consistent YAML formatting, reducing syntax errors caused by inconsistent indentation or spacing.
  - Dedicated YAML linters often available via package managers.
 
@@ -161,7 +161,7 @@ Many workflows rely on shell scripts (`bash`, `sh`) within `run` steps. Debuggin
 ```
 
 - **Strict Error Handling (`set -euo pipefail`):** This is a highly recommended combination for safer scripts:
- - `set -e`: Exit immediately if a command exits with a non-zero status.
+- `set -e`: Exit on many unhandled nonzero statuses. Bash has exceptions, including commands used as conditions, so do not treat it as a substitute for explicit error handling.
  - `set -o pipefail`: Causes a pipeline (e.g., `command1 | command2`) to return a failure status if _any_ command in the pipeline fails, not just the last one.
  - `set -u`: Treats unset variables and parameters (other than special parameters like `@` or `*`) as an error when performing substitution. This helps catch typos in variable names.
 ```yaml
@@ -224,8 +224,6 @@ Sometimes, the quickest way to debug is to run the problematic steps or the enti
  - **Debug Actions:** Actions like `mxschmitt/action-tmate` can be temporarily added to your workflow. When triggered, they pause the workflow and provide an SSH connection string that allows you to connect directly into the _actual_ GitHub-hosted runner environment for that specific job run. This is powerful for complex issues but should be used cautiously, especially with sensitive code or secrets.
 
 Local replication helps isolate whether the problem is in your code/script logic itself or specific to the GitHub Actions environment.
-
-Okay, let's add the practical, buggy examples to help solidify the debugging concepts, followed by a summary of common pitfalls.
 
 ---
 
@@ -442,7 +440,7 @@ Debugging is essential, but preventing issues in the first place saves time and 
 
 - **Monitor Pipeline Run Times:**
  - Be aware of how long your workflows typically take. GitHub Actions has usage limits (time and concurrent jobs) depending on your plan. Unusually long run times can indicate inefficiencies or hangs.
- - Set reasonable maximum timeouts for jobs (`jobs.<job_id>.timeout-minutes`). Choose a value that's longer than the typical run time but short enough to prevent runaway jobs from consuming excessive resources (e.g., 60 minutes, or potentially 2-6 hours for very long end-to-end processes, but rarely longer unless absolutely necessary). Don't set it _too_ short, as external services or temporary load can cause variations.
+ - Set reasonable maximum timeouts for jobs (`jobs.<job_id>.timeout-minutes`). Choose a value that's longer than the typical run time but short enough to prevent runaway jobs from consuming excessive resources. Don't set it too short, as external services or temporary load can cause variations.
  - Consider setting up alerts (e.g., through GitHub status checks or external monitoring) if a workflow consistently takes much longer than expected.
 - **Optimize for Speed ("Fail Fast"):**
  - Structure your workflow so that faster, independent checks (like linting or unit tests) run _before_ longer, more resource-intensive steps (like integration tests or deployments). This provides quicker feedback to developers if basic checks fail.
@@ -450,16 +448,17 @@ Debugging is essential, but preventing issues in the first place saves time and 
  - Run jobs in parallel where possible if they don't depend on each other.
 - **Selective Pipeline Runs:**
  - Prevent unnecessary workflow runs to save time and resources. Use path filtering in your triggers (`on.<push|pull_request>.paths`) to only run workflows when relevant code changes. For example, don't run backend tests if only the documentation (`.md` files) was changed.
- ```yaml
- on:
- push:
- branches: [main]
- paths:
- - "src/**" # Run if code in src changes
- - ".github/workflows/ci.yaml" # Run if workflow itself changes
- - "package.json" # Run if dependencies change
- - "!docs/**" # Don't run if only docs change
- ```
+```yaml
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - '.github/workflows/ci.yaml'
+      - 'package.json'
+```
+
+Include every path that can affect the build, including lockfiles and configuration. Skipped required workflows can leave checks pending; design branch protection and filtering together.
 - **Enhance Log Readability:** Avoid excessive debug output in standard runs. Use `echo` statements strategically to log key information, but ensure logs remain concise and easy to scan for errors. Redirect verbose output from specific tools to artifact files if needed for deep dives.
 - **Heed Warnings:** Pay attention to warnings emitted during workflow runs (often highlighted in yellow). These often indicate deprecated features, potential configuration issues, or upcoming breaking changes that should be addressed proactively.
 
@@ -468,7 +467,7 @@ Debugging is essential, but preventing issues in the first place saves time and 
 Since many workflows rely heavily on `run` steps executing shell commands (usually Bash on Linux/macOS runners), ensuring script robustness is crucial.
 
 - **Choose the Right Shebang:** When writing separate script files (`.sh`) executed by your workflow, start them with `#!/usr/bin/env bash`. This is generally preferred over `#!/bin/bash` because it finds the `bash` executable in the user's `PATH`, making the script more portable and likely to use the intended Bash version available in the runner environment.
-- **Strict Error Handling:** Always start your `run` blocks or script files with `set -euo pipefail` (or at least `set -e`).
+- **Strict Error Handling:** Consider `set -euo pipefail` for Bash scripts, and understand its behavior and exceptions before relying on it.
  - `set -e`: Exit immediately on error.
  - `set -u`: Fail on unset variables.
  - `set -o pipefail`: Ensure pipeline failures are detected.

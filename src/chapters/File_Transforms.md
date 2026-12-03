@@ -20,7 +20,7 @@ Observing real-world pipelines reveals the critical roles file transforms play:
 
 1. **Environment Consistency:** They ensure applications behave predictably across Development, Testing, Staging, and Production by applying the correct settings for each environment automatically. This eliminates a common source of "works on my machine" issues.
 2. **Automation & Speed:** They replace manual editing, significantly speeding up the deployment process and reducing the chance of human error in repetitive tasks.
-3. **Security:** Transforms allow sensitive data (like production passwords, API keys, certificates) to be injected _during_ the pipeline run from secure stores (like CI/CD secrets management) rather than being committed to source control. Commands like `run: sed -i 's/#{KEYSTORE_KEY_PASS}#/${{ secrets.KEYSTORE_KEY_PASS }}/g' android/key.properties` are prime examples of this secure injection pattern.
+3. **Configuration control:** Values can be supplied from managed configuration instead of being committed to source control. Secrets require additional care: prefer runtime secret delivery, avoid embedding them in build artifacts, and do not interpolate untrusted values directly into shell scripts.
 4. **Maintainability:** A single template or base configuration file can be kept in source control (e.g., `config.template.json`, `deployment.template.yaml`). Transforms then specialize this template for different contexts, reducing redundancy and making configuration easier to manage.
 5. **Traceability & Context Injection:** Dynamic information like commit SHAs, build numbers, or release tags can be embedded into files during the build process (e.g., `run: TAG=$(echo $GITHUB_SHA | head -c7) && sed -i 's|<IMAGE>|...:'${TAG}'|' ...`). This helps in tracking deployed versions and debugging.
 6. **Artifact Correctness:** Transforms ensure the final artifact contains only the necessary files, correctly named and configured for the target runtime (e.g., renaming `index.html` to `200.html` for SPA hosting, removing test files).
@@ -34,7 +34,7 @@ Based on common operations seen in CI/CD scripts, file transforms generally fall
 This involves altering the data _inside_ a file. It's the most frequent type of transform.
 
 - **Placeholder/Token Replacement:** Substituting predefined placeholders (like `__ConnectionString__`, `#{ApiKey}#`, `<IMAGE>`) with values from CI/CD variables or secrets, often using tools like `sed`.
- - _Example:_ `run: sed s/{PASSWORD}/$PASSWORD/ sample.txt`
+ - For simple nonsecret text, substitution can be useful; structured formats and arbitrary values need format-aware tools and proper escaping.
 - **Dynamic Value Injection:** Inserting build-specific data (commit SHA, tag, build ID) into configuration or deployment files.
  - _Example:_ `run: TAG=$(echo $GITHUB_SHA | head -c7) && sed -i 's|<IMAGE>|...:'${TAG}'|' ...deployment.yml`
 - **Structured Data Manipulation:** Modifying specific fields within JSON, YAML, or XML files using tools designed for those formats.
@@ -64,7 +64,7 @@ Controlling which files are part of the final package, often by deleting unwante
  - _Example:_ `run: rm -rf .git`
 - **Selective Packaging:** Ensuring only necessary binaries, assets, or configuration files for the target environment/platform are included.
  - _Example (Conceptual):_ `run: rm **/*.debug.so` (Remove debug symbols).
- - _Example (Seen):_ `run: find ./bin/targets/ -type d -name "packages" | xargs rm -rf {}` (Removing platform-specific package directories).
+ - _Example:_ `run: find ./bin/targets/ -type d -name packages -prune -exec rm -rf -- {} +` (removing matching package directories). Check the matches before deleting them.
 
 _Note: Changing file permissions using `chmod` (e.g., `chmod +x gradlew`) is extremely common in CI/CD scripts found in the wild, but it modifies file metadata rather than content or name, so it's often considered part of environment setup rather than a core file transform type._
 
@@ -83,14 +83,12 @@ Let's illustrate these concepts with common scenarios, drawing on patterns obser
 
 #### Transforming configuration files for different environments
 
-**Scenario:** Setting a database connection string and enabling production logging in `appsettings.json` for a .NET application.
+**Scenario:** Setting a nonsecret API endpoint and enabling a feature in a JSON configuration. Supply database credentials separately at runtime instead of placing them in a build artifact.
 
 - **Template (`appsettings.template.json`):**
  ```json
  {
- "ConnectionStrings": {
- "DefaultConnection": "__DbConnection__"
- },
+ "ApiBaseUrl": "https://example.invalid",
  "Logging": {
  "LogLevel": {
  "Default": "Debug"
@@ -101,42 +99,34 @@ Let's illustrate these concepts with common scenarios, drawing on patterns obser
  }
  }
  ```
-- **CI/CD Variables (Production Scope):**
- - `DB_CONN_PROD` (Secret): `Server=prod-db.example.com;...`
- - `ENABLE_NEW_UI`: `true`
-- **Transform Commands (using `sed` for secrets, `jq` for structure):**
+Use `jq` to encode the URL as a JSON string and validate the boolean value:
 
- ```bash
- # 1. Copy template to working file
- run: cp appsettings.template.json appsettings.working.json
-
- # 2. Inject secret connection string using sed (often simpler for direct replacement)
- run: sed -i 's|__DbConnection__|${{ secrets.DB_CONN_PROD }}|' appsettings.working.json
-
- # 3. Use jq to modify log level and feature flag, outputting to final file
- run: jq '.Logging.LogLevel.Default = "Warning" | .FeatureFlags.NewUI = ${{ env.ENABLE_NEW_UI }}' appsettings.working.json > appsettings.json
-
- # 4. Clean up working file (optional)
- run: rm appsettings.working.json
- ```
+```yaml
+- name: Generate configuration
+  env:
+    API_URL: https://api.example.com
+    ENABLE_NEW_UI: 'true'
+  run: |
+    jq --arg api_url "$API_URL" --argjson new_ui "$ENABLE_NEW_UI" \
+      '.ApiBaseUrl = $api_url | .Logging.LogLevel.Default = "Warning" | .FeatureFlags.NewUI = $new_ui' \
+      appsettings.template.json > appsettings.json
+```
 
 #### Updating file paths and resource references
 
 **Scenario:** Setting the correct base URL in a frontend configuration based on the deployment environment.
 
-- **Template (`src/config.js`):**
- ```javascript
- const config = {
- apiUrl: "__ApiBaseUrl__",
- // ... other settings
- };
- export default config;
- ```
-- **CI/CD Variable (Staging):** `API_URL_STAGING`: `https://staging-api.example.com`
-- **Transform Command:**
- ```bash
- run: sed -i 's|__ApiBaseUrl__|${{ env.API_URL_STAGING }}|' src/config.js
- ```
+The application can load a generated JSON file containing a nonsecret endpoint. Pass the value through an environment variable and let `jq` encode it instead of interpolating it directly into shell or JavaScript syntax:
+
+```yaml
+- name: Generate frontend configuration
+  env:
+    API_URL: https://staging-api.example.com
+  run: |
+    jq -n --arg url "$API_URL" '{apiUrl: $url}' > public/config.json
+```
+
+Files sent to browsers are public; do not place credentials in this configuration.
 
 #### Modifying template files for dynamic content
 
@@ -158,7 +148,8 @@ spec:
 - **Transform Command:**
  ```bash
  # Use shell command substitution and sed
- run: TAG=$(echo $GITHUB_SHA | head -c7) && sed -i 's|<IMAGE_TAG>|'${TAG}'|' k8s/deployment.template.yaml
+ TAG=$(printf '%s' "$GITHUB_SHA" | head -c 7)
+ sed -i "s|<IMAGE_TAG>|$TAG|" k8s/deployment.template.yaml
  ```
  _(Note: Using Kustomize or Helm variables is generally preferred here, see "When to Avoid Transforms")._
 
@@ -169,7 +160,7 @@ spec:
  - `run: rm -rf **/*.log`
  - `run: chmod +x scripts/*.sh`
 - **`find` command:** For complex selections based on name, type, modification time, etc., combined with `xargs` or `-exec`.
- - `run: find ~/.m2 -name '*SNAPSHOT' | xargs rm -Rf`
+ - `run: find ~/.m2 -name '*SNAPSHOT' -prune -exec rm -rf -- {} +` (inspect matches before deleting).
 
 #### How do I change specific values or text within a file?
 
@@ -206,10 +197,10 @@ steps:
     run: cp config.template.xml config.xml
   - name: Remove debug attributes (using xmlstarlet or similar)
     run: xml ed -L -d "/configuration/system.web/compilation/@debug" config.xml
-  - name: Replace connection string placeholder
-    run: sed -i 's|__DB_CONN__|${{ secrets.PROD_DB }}|' config.xml
-  - name: Set API URL variable
-    run: sed -i 's|__API_URL__|${{ env.PROD_API_URL }}|' config.xml
+  - name: Set a nonsecret API URL
+    env:
+      API_URL: https://api.example.com
+    run: xml ed -L -u '/configuration/apiUrl' -v "$API_URL" config.xml
 ```
 
 #### How do I handle environment-specific settings during file transformation?
@@ -221,7 +212,7 @@ This is the core purpose. The strategy involves:
 3. **Reference Variables in Transforms:** Use the CI/CD system's syntax to access these variables within your `run` commands.
  - Secrets: `${{ secrets.MY_SECRET }}`
  - Environment Variables: `${{ env.MY_ENV_VAR }}` or `$MY_ENV_VAR` (depending on shell/context).
- - _Example:_ `run: sed -i 's/__API_KEY__/${{ secrets.PROD_API_KEY }}/g' config.js`
+ - Prefer runtime secret delivery over embedding an API key in a generated file or client-side bundle.
 4. **Conditional Logic (Less Common in Transforms):** Sometimes, pipeline logic might choose _which_ transform to apply or _which_ file to copy/rename based on an environment variable (e.g., `if [ "$ENVIRONMENT" == "production" ]; then cp config.prod .env; fi`).
 
 ### When to Avoid Transforms / Use Build & Deployment Tools Correctly

@@ -6,9 +6,9 @@
 sed -i 's/version="1.2.3"/version="1.2.4"/g' file.txt
 ```
 
-Important thing to note here is that the forward slash is used as a delimiter.This means that if you put another forward slash, it will be interpreted as a delimiter.In this case you can use different types of delimiters, so for example the pipe which is just a straight line where you can use.Maybe a question mark or something like that?It doesn't really matter too much as long as it doesn't occur within the text.
+The slash separates the pattern, replacement, and flags. You can choose a different delimiter when it makes the expression easier to read. The `-i` option edits the file in place; GNU and BSD versions of `sed` differ in their handling of backup extensions, so check the syntax on your platform.
 
-That dash I flag, then it will pipe the content of the file with the replacement to send it open.Now, if you are doing that and you're piping it to another command, it's very important that you don't pipe it back to the same file because the file might not be completely redid memory yet, which could cause the file to be corrupted. Instead, you should either use a sponge command which is in the more detailed.Package or you should type it into another file.
+When writing output through a shell redirection, do not redirect directly back to the input file: the shell can truncate it before `sed` reads it. Write to a temporary file first, or use a suitable in-place option.
 
 This replaces all occurrences of version="1.2.3" with version="1.2.4" in file.txt, editing the file in place.
 

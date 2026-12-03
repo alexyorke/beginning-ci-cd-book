@@ -4,64 +4,64 @@ In order to have a good understanding of how CI/CD works, it's important to have
 
 **Development Stage** | **Sub-Stage** | **Description**
 ------------------------ | ---------------------------- | -----------------------------------------------------------------------------------------------------
-Planning & Design | Define Work Item | Identify and document features, tasks, or bugs to be addressed. Example
- | Prioritization & Scheduling | Decide on the priority of the work item and when it will be addressed. Example
-Development | Code Implementation | Writing the actual code and implementing features or bug fixes. Example
- | Local Testing & Verification | Run unit tests and perform manual testing to verify code behavior on a local dev environment. Example
-Code Submission | Create Pull Request (PR) | Submit the code for review. Example
- | PR Awaiting Review | Time period the code waits to be reviewed. Example
-Code Review | Peer Code Review | Team members review the code for quality, functionality, and style. Example
- | Feedback Incorporation | Apply changes based on code review feedback. Example
-Build & Integration (CI) | Build Initialization | Setup for build environment and dependencies. Example
- | Core Build Process | Compilation, linking, and creation of executable files. Example
- | Security & Compliance Scan | Scan for security vulnerabilities and compliance issues. Example
-Automated Testing (CI) | Test Initialization | Setup for testing in an isolated environment. Example
- | Execute Automated Tests | Run automated test suites. Example
-Deployment (CD) | Canary Deployment | Deploy to a subset for monitoring and testing. Example
-(Coming up next) | Monitor & Validate | Monitor and validate new features. Example
- | Full Production Deployment | Roll out to the entire production environment. Example
+Planning & Design | Define Work Item | Identify and document features, tasks, or bugs to be addressed.
+ | Prioritization & Scheduling | Decide on the priority of the work item and when it will be addressed.
+Development | Code Implementation | Writing the actual code and implementing features or bug fixes.
+ | Local Testing & Verification | Run unit tests and perform manual testing to verify code behavior on a local dev environment.
+Code Submission | Create Pull Request (PR) | Submit the code for review.
+ | PR Awaiting Review | Time period the code waits to be reviewed.
+Code Review | Peer Code Review | Team members review the code for quality, functionality, and style.
+ | Feedback Incorporation | Apply changes based on code review feedback.
+Build & Integration (CI) | Build Initialization | Setup for build environment and dependencies.
+ | Core Build Process | Compilation, linking, and creation of executable files.
+ | Security & Compliance Scan | Scan for security vulnerabilities and compliance issues.
+Automated Testing (CI) | Test Initialization | Setup for testing in an isolated environment.
+ | Execute Automated Tests | Run automated test suites.
+Deployment (CD) | Canary Deployment | Deploy to a subset for monitoring and testing.
+ | Monitor & Validate | Monitor and validate new features.
+ | Full Production Deployment | Roll out to the entire production environment.
 
-![image](./images/image51.png)
+![A diagram of the development, review, build, and deployment workflow](./images/image51.png)
 
 Developers create short-lived branches for their work:
 
-- This isolates their changes from the main codebase ("trunk") and allows collaboration with other developers.Short lived in this context refers to just the minimal amount of time needed to work on that particular task and no more.This means that the tasks have to be broken down sufficiently as well as broken down in such a way where the tasks are easy to complete and don't interfere necessarily with other commits. They're also testable as well, capable of showing that they can have the capacity to be integrated. You can look at the appendix For more information on how to break down tasks into such a way that makes them.To show that they've been integrated successfully.
+- This isolates changes from the main codebase ("trunk") while allowing collaboration. Short-lived branches work best when tasks are small enough to test, review, and integrate frequently.
 
 - Branches can be created locally or through GitHub's UI.
 
 Pull requests (PRs) are used to merge code into the trunk:
 
-- Developers create PRs when they're ready to integrate their changes.They create the PR from their branch.
+- Developers create PRs from their branch when they're ready to integrate their changes.
 
-- This triggers a pipeline that builds, tests, and runs the code to ensure quality.The pipeline and its trigger must be set up by developers beforehand. By default it does not do this.
+- A workflow configured for pull requests can build and test the change. The team must define the workflow and its triggers; opening a PR does not automatically create a pipeline.
 
-- PRs require review and approval before being merged.Normally to approvers are required, but it depends on your team.At least one approver should approve.
+- Review and approval requirements depend on the team's policy and repository protection rules.
 
 Merging PRs updates the trunk:
 
 - This makes the changes available to all developers.
 
-- Developers need to pull the latest changes into their branches to stay up-to-date.This is not a requirement as when you create the PR it will automatically merge their branch into the trunk when building.However, it's recommended that developers pull their latest changes to keep up to date because the merge might be different than what they tested locally, potentially introducing the possibility of bugs.
+- Developers can update their branches with the latest trunk changes to detect integration issues early. A GitHub Actions workflow triggered by `pull_request` normally checks out a merge preview by default, but this behavior depends on the event and checkout configuration; it does not itself merge the PR into the target branch.
 
 Branch Management:
 
 - Short-lived branches are typically deleted after merging.
 
-- Long-lived branches are useful for experiments and large refactorings, such as migrating frameworks (e.g., Spring to Hibernate). However, these situations are infrequent. Most development (90-95%) utilizes short-lived branches to ensure continuous integration, cohesion, and comprehensive testing.
+- Long-lived branches may be useful for experiments or migrations, but delayed integration increases the risk of conflicts and late feedback. Prefer small, frequently integrated changes when practical.
 
 - Descriptive branch names, including developer IDs (e.g., "username/feature-name"), improve organization and maintenance. This convention aids in automatic categorization within popular CI/CD platforms like Azure DevOps, grouping branches into logical directories.
 
 Build Server:
 
-- The build server clones the developer's branch associated with the PR and builds the code.In this case the build server is provided to you by GitHub Actions, but you can also use a self hosted runner yourself.
+- A runner checks out the revision selected by the workflow and runs its build steps. GitHub Actions supports both GitHub-hosted and self-hosted runners.
 
-- This ensures that the changes are compatible with the existing codebase.It's important to write good tests as well as making sure that the bell script is up to date to make sure that the pipeline sufficiently instills confidence in your changes. The build pipeline is only as useful as the effort and criteria that you put into it. It is not magical.
+- The build and tests provide evidence that the change works with the selected codebase. Their value depends on the checks and test coverage the team maintains.
 
 #### What is a repository?
 
 - A repository is a way to store a collection of files that are used in the build process, and should include all files that allow the application to be built, including configuration files, database migrations, tests, etc. Developers work off of a branch, which is a snapshot of the repository. Each repository is usually a deployable unit, and normally should not include other projects unless they are part of the same application or must be deployed together. It is managed with a VCS (e.g., Git.)
 
-- However, it should not include environment-specific files, secrets (such as passwords), API keys, or files specific to a single developer's environment because these are typically injected at runtime, and should not be part of the application, as they could be erroneously leaked to production.Normally injected at runtime. Do not inject it in your continuous integration and development server.
+- Do not commit secrets such as passwords or API keys, or machine-specific settings that do not belong to the project. Environment-specific nonsecret templates can be versioned; supply secrets through an appropriate secret manager to authorized build or runtime processes.
 
 - Also, if a single developer's settings are in the repository, it's not much use for the other developers and could cause confusion.
 
@@ -224,7 +224,7 @@ The same concepts go by different names depending on which CI/CD platform you us
 
 | Concept | Generic Term | Jenkins | GitHub Actions | GitLab CI/CD | CircleCI |
 |---------|-------------|---------|----------------|--------------|----------|
-| A single task or command within a pipeline | Build Step | Build Step | Step | Job | Step |
+| A single task or command within a pipeline | Step | Build Step | Step | Script command | Step |
 | The runtime context (OS, tools, env vars) | Environment | Node | Runner | Runner | Executor |
 | An ordered set of jobs | Workflow | Pipeline | Workflow | Pipeline | Workflow |
 | An event that starts a pipeline run | Trigger | Build Trigger | Event | Trigger | Trigger |
@@ -285,4 +285,4 @@ Based on analysis of real-world GitHub Actions workflows, step names cluster int
 
 - Timestamp retrieval, GPG setup, workflow utility steps
 
-> **Takeaway:** If you are designing a new workflow, start with the most common patterns: checkout → environment setup → dependency installation → build → test. Add caching around the dependency install step. Add release/publish steps only in workflows triggered by tags or releases, not every PR.
+> **Takeaway:** Start with checkout → environment setup → dependency installation → build → test. Add caching where it helps. Restrict release and publish steps to trusted events and protected workflows rather than running them on every PR.

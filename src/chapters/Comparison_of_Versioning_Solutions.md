@@ -24,7 +24,7 @@ Tool                       | What it does                                       
 
 ## Example: minimal release workflow (GitHub Actions)
 
-> This manually triggered workflow runs staging and optionally production. Its deployment commands are placeholders; adapt the release and versioning scheme for your project.
+> This manually triggered workflow runs staging and optionally production. Its deployment commands are placeholders. The production path creates a draft release after staging succeeds; publishing that draft after a successful deployment requires an additional step. Adapt the versioning scheme for your project.
 
 ```yaml
 name: Deployment
@@ -41,6 +41,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   create_release:
+    needs: staging
     if: ${{ github.event.inputs.releaseType == 'production' }}
     runs-on: ubuntu-latest
     permissions:
@@ -58,9 +59,10 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               tag_name: tag,
+              target_commitish: context.sha,
               name: 'Production Release',
               body: 'New production release',
-              draft: false,
+              draft: true,
               prerelease: false
             });
             core.setOutput('release_id', release.data.id.toString());
@@ -181,8 +183,8 @@ Strategy                         | Pros                                         
 
 ## How do I version code and Docker images?
 
-* **Containers & CI are alike:** Both provide clean, stateless environments. Building in Docker ensures consistency with CI runners.
-* **Tagging strategy:** Tags are aliases for specific Git commits. Use them to map source to artifacts and Docker image tags.
+* **Containers & CI:** A fresh container or runner can reduce environmental differences, but persistent state and mutable dependencies can still affect results. Pin inputs and verify builds when reproducibility matters.
+* **Tagging strategy:** Git tags can identify source commits; Docker tags identify images and can be moved unless registry policies prevent it. Record immutable digests to trace deployed images.
 
 ### Git tagging essentials
 
@@ -225,7 +227,7 @@ Strategy                         | Pros                                         
 > git commit --allow-empty -m "chore: cut release v1.0.0"
 > ```
 
-**Branching note:** If you must maintain multiple supported versions, consider release branches rather than trying to use tags alone on a single trunk; tags are immutable pointers and don’t let you patch old lines without affecting newer ones.
+**Branching note:** If you maintain multiple supported versions, consider release branches for patches to older lines. Git tags can technically be moved or deleted, so protect release tags and treat them as immutable by policy.
 
 ### Docker images
 

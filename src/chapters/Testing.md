@@ -74,8 +74,6 @@ Ultimately, tests serve several key purposes:
 4. **Meeting Business Needs:** Ensuring requirements beyond immediate user interaction are met (e.g., auditing requirements, telemetry collection). Customers might not directly care about these, but the business does.
 5. **Maintaining Established Quality:** If prior versions established certain levels of usability, performance, clarity, and relevance, tests serve as a proxy for maintaining these qualities by ensuring the application behaves consistently (within defined boundaries).
 
-Okay, continuing the chapter draft.
-
 ---
 
 ### Types of Testing in the CI/CD Workflow
@@ -228,7 +226,7 @@ public class UserServiceIntegrationTests
 }
 ```
 
-_This test verifies the interaction between `UserService` and `AppDbContext` using a realistic (though in-memory) database setup._
+_This test exercises `UserService` with EF Core's in-memory provider. It does not verify SQL translation, relational constraints, transactions, or the behavior of the production database provider. Add tests against the actual database engine where those behaviors matter._
 
 ---
 
@@ -301,8 +299,6 @@ As a project grows, so does its test suite. Proper organization is crucial for m
 
 Good organization prevents test duplication, helps ensure adequate coverage across different functionalities, makes it easier for developers to find and run relevant tests, and simplifies debugging when tests fail.
 
-Okay, let's continue building the chapter, focusing on best practices, challenges, and developing a sound testing philosophy within the CI/CD context.
-
 ---
 
 ### Best Practices and Challenges in Software Testing
@@ -353,7 +349,7 @@ Publishing test results (often via standard formats like JUnit XML) allows aggre
 The placement of tests within the CI/CD pipeline influences the feedback loop and risk mitigation:
 
 1. **Locally (Developer Machine):** Running fast tests (mainly unit tests) locally before committing/pushing provides the quickest feedback, catching errors before they affect others.
-2. **On Pull Request (PR):** Running a core set of automated tests (unit, key integration) automatically when a PR is created/updated acts as a gatekeeper. Failing tests block merging, preventing broken code from entering the main branch and "keeping the pipeline green" for deployments.
+2. **On Pull Request (PR):** Running a core set of automated tests (unit, key integration) automatically when a PR is created/updated acts as a gatekeeper. Repository rules must require the relevant checks if failures should block merging.
 3. **Post-Merge (Main Branch):** After a PR is merged, a more comprehensive suite (potentially including slower integration tests) might run on the main branch to ensure integration integrity. This build often generates the artifacts used for deployment.
 4. **Pre-Deployment (Staging/PPE):** Before deploying to production, tests (often E2E, performance) might run against a production-like environment (Staging or Pre-Production Environment - PPE) to validate the actual deployment artifact and configuration in a realistic setting.
 5. **Post-Deployment (Production):** Some tests ("smoke tests" or health checks) run against the live production environment immediately after deployment to quickly verify core functionality is working. This is the ultimate validation but carries the risk of impacting real users if not done carefully (e.g., using read-only checks or dedicated test accounts).
@@ -407,7 +403,7 @@ Understanding whether you're testing the outcome or the process helps select the
 
 #### E2E Tests: Necessary but Handle with Care
 
-There's sometimes a push to minimize E2E tests because they can be slow and brittle. While reducing unnecessary E2E tests is good, eliminating them entirely is often unwise. They are the only tests that truly verify the integrated system from the user's perspective.
+There's sometimes a push to minimize E2E tests because they can be slow and brittle. While reducing unnecessary E2E tests is good, eliminating them entirely is often unwise. They can verify important workflows from the user's perspective, though exploratory testing and other system-level checks can also reveal integration problems.
 
 Instead of just reducing their number, focus on:
 
@@ -419,8 +415,6 @@ Instead of just reducing their number, focus on:
 #### The Confidence Factor
 
 Ultimately, tests are about providing confidence to developers and the business that changes can be deployed safely. Tests should be meaningful and well-designed. A suite full of trivial tests passing gives a false sense of security. Code passing tests doesn't automatically mean the code is correct; it only means it meets the specific expectations encoded in _those_ tests. Well-designed tests, however, significantly increase the probability that passing tests correlates with correct code.
-
-Okay, let's continue drafting the chapter, moving into operational strategies, test management, and tackling common challenges.
 
 ---
 
@@ -520,8 +514,6 @@ Differences between developer machines, CI runners, staging, and production are 
 - **Configuration Management:** Manage configuration differences between environments explicitly and carefully. Avoid hardcoding environment-specific values.
 - **Permissions:** Ensure tests run with appropriate permissions (e.g., file system access) that match the target environment where possible, or mock interactions requiring special privileges if necessary.
 - **Canary Pipelines:** For infrastructure changes (like updating the base OS image for CI runners or deployments), use a canary approach: route a small amount of traffic/builds to the new version first, monitor closely, and roll out more broadly only when confident.
-
-Okay, let's continue with the chapter, focusing on common pitfalls like flaky tests and the crucial task of developing a robust testing strategy.
 
 ---
 
@@ -666,8 +658,6 @@ Tests check for deviations from expectations. But how much deviation should trig
 
 The goal is to make tests fail when meaningful changes occur but remain resilient to irrelevant implementation details. This often involves careful selection of assertion methods and UI locators. Allow manual overrides for test failures in CI pipelines, but only with scrutiny – is the failure truly insignificant, or is it masking a real issue?
 
-Okay, let's wrap up the chapter on testing, bringing together the strategies and philosophies discussed.
-
 ---
 
 ### Refining Your Strategy: Choosing the Right Tests
@@ -724,4 +714,4 @@ Testing provides the confidence needed to automate the integration and deploymen
 
 Testing in a CI/CD world is not just about finding bugs; it's a fundamental pillar supporting the entire philosophy of rapid, reliable software delivery. It requires a strategic approach, balancing different types of tests, managing them effectively, and understanding their strengths and limitations. From fast unit tests providing immediate feedback to developers, through integration tests verifying component interactions, to E2E tests validating user journeys, and including vital human-centric exploratory and usability testing, a comprehensive strategy is key.
 
-By embracing testing not as a separate phase but as an integral part of the development workflow, embedded within the CI/CD pipeline, teams can gain the confidence needed to innovate faster, deploy more frequently, and ultimately deliver higher-quality software that truly meets user needs. Remember, tests are only as good as the effort and strategy behind them – invest wisely, and they will pay dividends in stability, speed, and confidence.-
+By embracing testing not as a separate phase but as an integral part of the development workflow, embedded within the CI/CD pipeline, teams can gain the confidence needed to innovate faster, deploy more frequently, and ultimately deliver higher-quality software that truly meets user needs. Remember, tests are only as good as the effort and strategy behind them – invest wisely, and they will pay dividends in stability, speed, and confidence.

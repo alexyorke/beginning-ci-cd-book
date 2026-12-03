@@ -1,4 +1,4 @@
-﻿## **Streamlined Guide to Setting Up a Continuous Deployment Pipeline**
+## **Streamlined Guide to Setting Up a Continuous Deployment Pipeline**
 
 This guide provides a concise overview of setting up a continuous deployment (CD) pipeline, focusing on key concepts and best practices:
 
@@ -14,7 +14,7 @@ This guide provides a concise overview of setting up a continuous deployment (CD
 
 - Key cloud provider offerings include:
 
- - Container orchestration (Kubernetes services like ECS, AKS, GKE)
+ - Container orchestration (such as Amazon EKS, Azure AKS, and Google GKE; Amazon ECS is a separate orchestration service)
 
  - Serverless platforms (AWS Lambda, Azure Functions, Google Cloud Functions)
 
@@ -35,7 +35,7 @@ This guide provides a concise overview of setting up a continuous deployment (CD
 
  - Use-case support (e.g., IaC compatibility)
 
-- **3. Continuous Deployment Pipeline Steps:**
+**3. Continuous Deployment Pipeline Steps:**
 
 - **Artifact Retrieval:** Fetch the correct artifact versions from your repository.
 
@@ -76,7 +76,7 @@ This guide provides a concise overview of setting up a continuous deployment (CD
 
 By following these guidelines, you can establish a robust and efficient continuous deployment pipeline that enables faster and more reliable software releases.
 
-### What is IaC (infrastructure as code?)
+### What is IaC (infrastructure as code)?
 
 - So, you have your application sitting as build artifacts. That's not super useful to the customer. How do you get it to the customer? Well, it has to be deployed to an environment accessible to the customer, usually via the internet.
 
@@ -130,7 +130,7 @@ By following these guidelines, you can establish a robust and efficient continuo
 
  - Chef and Puppet: Configuration management tools that allow you to define the state of your systems and then automatically enforce that state.
 
-Certainly! **Infrastructure as Code (IaC)** is a practice in which infrastructure (networks, virtual machines, load balancers, and connection topology) is provisioned and managed using code and software development techniques. The "advanced beginner" in software or IT might be familiar with setting up environments manually through user interfaces or direct commands. IaC takes this to the next level, leveraging code to automate these tasks. Here's a more detailed breakdown tailored for an advanced beginner:
+**Infrastructure as Code (IaC)** is a practice in which infrastructure (networks, virtual machines, load balancers, and connection topology) is provisioned and managed using code and software development techniques. The "advanced beginner" in software or IT might be familiar with setting up environments manually through user interfaces or direct commands. IaC takes this to the next level, leveraging code to automate these tasks. Here is a more detailed breakdown:
 
 1. **Code, Not Manual Configuration:** Instead of manually setting up databases, servers, or networks, in IaC, these resources are defined in code files. This is similar to how a software developer writes programs to execute tasks instead of doing them manually.
 
@@ -144,11 +144,11 @@ Certainly! **Infrastructure as Code (IaC)** is a practice in which infrastructur
 
 6. **Tools and Platforms:** Various tools enable IaC. Some of the popular ones include:
 
-\- **Terraform:** An open-source tool that allows you to define infrastructure in a descriptive manner across various cloud providers.
+   - **Terraform:** An open-source tool that allows you to define infrastructure in a descriptive manner across various cloud providers.
 
-\- **AWS CloudFormation:** A service from Amazon Web Services that lets you describe AWS resources in JSON or YAML format.
+   - **AWS CloudFormation:** A service from Amazon Web Services that lets you describe AWS resources in JSON or YAML format.
 
-\- **Ansible, Puppet, Chef:** Configuration management tools that can be used to set up and manage the state of servers.
+   - **Ansible, Puppet, Chef:** Configuration management tools that can be used to set up and manage the state of servers.
 
 7. **Drift Management:** One of the challenges in infrastructure management is "drift", where the actual state of the infrastructure deviates from its expected state. IaC tools can often detect and correct drift, ensuring that the infrastructure remains consistent with the code definition.
 
@@ -156,10 +156,12 @@ Certainly! **Infrastructure as Code (IaC)** is a practice in which infrastructur
 
 In essence, IaC is the practice of treating infrastructure setup and configuration with the same rigor, precision, and automation as application code. This approach results in more efficient, consistent, and reliable operations, bridging the gap between software development and operations.
 
-Instead, we can define what we want our infrastructure to be, in a template, usually called an IaC template. They can be written in multiple programming languages--this one is written in a language called "Bicep".
+An IaC template declares the infrastructure to manage. The following Bicep excerpt illustrates a VM resource; it is not a complete deployment. It assumes an existing network interface and omits other required configuration. Supply a secure password through a secret manager or use SSH where appropriate, and choose a supported image and size.
 
 ```bicep
 param location string = resourceGroup().location
+@secure()
+param adminPassword string
 
 resource myVM 'Microsoft.Compute/virtualMachines@2019-07-01' = {
 
@@ -181,7 +183,7 @@ computerName: 'myVM'
 
 adminUsername: 'adminuser'
 
-adminPassword: 'YourStrongPasswordHere'
+adminPassword: adminPassword
 
 }
 
@@ -238,7 +240,7 @@ id: resourceId('Microsoft.Network/networkInterfaces', 'myVMNic')
 
 - Ultimately, they allow for much more control, reproducibility, and experimentation, albeit indirectly.
 
-- This process should be very easy to do. It should be a single button process, with potentially the ability to select which version to deploy. It should be clear which version is the latest version. All versions should be in a state where they can be deployed, because the CI pipeline has validated the changes. Note: depending on your process, you may have to validate the changes through a QA process. Normally, unfinished features are behind feature flags, which allows them to be conditionally enabled only on QA's devices in production. This allows QA to test the features while also not slowing down development on unrelated features, and allows deployment to continue to take place.Let's recap what we have discussed so far.
+- This process should be very easy to do. It should be a single button process, with potentially the ability to select which version to deploy. It should be clear which version is the latest version. All versions should be in a state where they can be deployed, because the CI pipeline has validated the changes. Note: depending on your process, you may have to validate the changes through a QA process. Normally, unfinished features are behind feature flags, which allows them to be conditionally enabled only on QA's devices in production. This allows QA to test the features while also not slowing down development on unrelated features, and allows deployment to continue to take place. Let's recap what we have discussed so far.
 
 - The puzzle-pipeline, from inception to art gallery, is much like a software development pipeline. In the puzzle metaphor, the employees were able to send their assistant to check if the picture of the puzzle looks good in the frame in the art gallery. The assistant can work while the employees are still working on the puzzle. In the case of software development, the pipeline provides a set of checks (such as building and testing the code) that provides developers with a baseline level of confidence that their changes work. Instead of sending it to the art gallery via an assistant (who provides feedback quickly), the pipeline is able to run autonomously, quickly and provide feedback. This allows the software developers to make quick changes on the fly.
 
@@ -251,8 +253,6 @@ id: resourceId('Microsoft.Network/networkInterfaces', 'myVMNic')
 ### Continuous Monitoring
 
 [GitHub - microsoft/FeatureManagement-Dotnet: Microsoft.FeatureManagement provides standardized APIs for enabling feature flags within applications. Utilize this library to secure a consistent experience when developing applications that use patterns such as beta access, rollout, dark deployments, and more.](https://github.com/microsoft/FeatureManagement-Dotnet)
-
-Look at Grafana "exemplars" and "correlations". and application topology map.
 
 - In the world of software development, the role of continuous monitoring can't be overstated. It's the heartbeat that tells us how our applications are performing, where they're faltering, and how users are interacting with them.
 
@@ -276,7 +276,7 @@ Look at Grafana "exemplars" and "correlations". and application topology map.
 
 #### Making Sense of Data
 
-- Collecting data is only the initial step. **The challenge lies in understanding this data, and will likely take 95% or more of your time.** Visualizing it, plotting graphs, and discerning patterns will likely consume a significant portion of your time. Graphs, while they should be comprehensive, must remain straightforward, avoiding needless complexities that could mislead or confuse.
+- Collecting data is only the initial step. **The challenge lies in understanding this data and turning it into useful decisions.** Visualizing it, plotting graphs, and discerning patterns will likely consume a significant portion of your time. Graphs, while they should be comprehensive, must remain straightforward, avoiding needless complexities that could mislead or confuse.
 
 #### The Importance of Feedback
 
@@ -290,91 +290,15 @@ Look at Grafana "exemplars" and "correlations". and application topology map.
 
 - By definition, continuous monitoring is unceasing. Data, much like a river, keeps flowing into the central hub, offering a live pulse of the application.
 
-- So the reason why you don't monitor absolutely everything is because there's a cost of monitoring. Otherwise it's just more every single instruction in every single line of code. And the reason is because of that is monitoring is designed to.Be a little bit pragmatic. So you have to kind of know like, OK, what am I trying to actually solve for this?But it was my goal. Am I trying to reason about the program's execution?To find a bug. So for example, am I trying to reduce entropy?With the program execution, when someone runs something, then these logs generated and I can retrace the program steps, which case you don't need to log every single line of code likely.You see the log you know inside of the if statements and potentially some.Variables are useful.Information.Like that and.Yeah, there definitely is a way to avoid logging, which is, you know, just debugging. But.Debugging is kind of more of a.To all that's.Used to kind of fix something as a means to an end and it is kind of difficult to use a sustainably because.Logs provide more context.And there's sometimes that you can't use it to debugger, like you know, if some customer reproduced at some point or something like that layer code or that's never be totally different in the logs can capture that. But you can't go back in time with the debugger and try to figure out what exactly happened. It's very difficult to take dumps and such.Um.So.And another thing is if you matter too much, um, you have to do something with this data. And if you just have way too many logs while Southern application performance, if it's got too much, if you're using like mobile applications, for example, well, you know, it's, you know, you're pumping out like hundreds of megabytes of logs.Over the user cellular connection or the ASB battering ram and such.The other part is actually like how to process it. And if you're logging like way too much stuff, you're spending a lot of these CPU cycles and.Storage and self storing all this stuff.And it's even more difficult to audit as well.Have you said that like you, too little is also?Definitely probably a larger problem so.Log 2 matches. Probably better to do that instead of logging too little I'd say.
+- Instrument the operations needed to diagnose user-visible problems, while balancing coverage against performance, storage costs, privacy, and retention. Sampling can reduce volume, but preserve enough context to investigate failures.
 
-- And another thing, sometimes people differentiate it.It's metrics and locking and analytics so.Logging is just kind of the act of just like saying ohh you know, the program breached.This point or something like that, uh, metrics are kind of more about.Ah.Logging things that can be graphed, so for example like CPU usage would be considered a metric. You could have a graph that shows like over time.How much memory using, how much CPU you're using inside, etc. Technically these are logs, but there could be a bit differently to kind of process differently as well. They're not really associated to a code path per se, it's just like.Diagnostics for the for the whole machine.
+- Logs describe discrete events, metrics summarize measurements over time, and traces connect related operations across services. Correlation IDs help link them.
 
-- And let's try to do this for another application. The first step is with logging. It's normally to help to reduce the entropy of your program state.So in this case.We have the application initializers and displays some stuff to the user. Let's just kind of go over like a very basic logging exercise. Let's also go into correlation IDs to show how you can trace the request back from users web browser all the way throughout the application. What request the application?Makes, et cetera, and we'll see why later, why this is really helpful and important.And this usually requires doing some manual setup with the conference doctor. No per se.Like.That this is associated to this request or something like that.So yeah, I think it's going to be really useful.
-
-- So the first thing I probably do is bring up our code that we have and then figure out where it probably be good spots to do.Some logging and then as we make our application more complicated, we'll see kind of how this scales.Umm.As well and a lot of don't necessarily have committed through every single application this call like you can admit it only like 10% of the time or 5% of the time. Just get like a good understanding of what's happening, especially there's a lot of users hitting that same point. You don't necessarily need like 100% of the time, it's always.Logging that because it could be bad for performance. But again, it kind of depends on your use case. You're probably going through this a little bit more as well.
-
-```
-import React, { useState, useEffect } from 'react';
-
-import axios from 'axios';
-
-// Data fetching logic extracted to a custom hook
-
-function useWeather(apiKey) {
-
-const [weather, setWeather] = useState(null);
-
-const [loading, setLoading] = useState(true);
-
-const [error, setError] = useState(null);
-
-useEffect(() => {
-
-async function fetchWeather() {
-
-try {
-
-const response = await axios.get(`http://api.openweathermap.org/data/2.5/weather?q=London&appid=${apiKey}`);
-
-setWeather(response.data);
-
-setLoading(false);
-
-} catch (error) {
-
-setError(error);
-
-setLoading(false);
-
-}
-
-}
-
-fetchWeather();
-
-}, [apiKey]);
-
-return { weather, loading, error };
-
-}
-
-function Weather() {
-
-const apiKey = process.env.REACT_APP_WEATHER_API_KEY;
-
-const { weather, loading, error } = useWeather(apiKey);
-
-if (loading) return <p>Loading weather\...</p>;
-
-if (error) return <p>Error fetching weather</p>;
-
-return (
-
-<div>
-
-<h1>{weather.name}</h1>
-
-<p>Temperature: {weather.main.temp}°C</p>
-
-<p>Condition: {weather.weather[0].description}</p>
-
-</div>
-
-);
-
-}
-
-export default Weather;
-```
+For a weather application, the [weather walkthrough](./Programming_a_somewhat_complicated_weather_application.md) shows a frontend that calls a backend rather than exposing the provider key in browser code.
 
 Let's explore where it might be beneficial to implement logging in an application. Proactive logging is crucial as it allows for quicker bug resolution without needing additional log deployments. For example, in an application that handles weather data, important log points could include:
 
-1. **Initial API Key Check**: Verify if the API key is set but avoid logging sensitive information.
+1. **Configuration Check**: On the backend, report whether required configuration is available without logging credentials or their values.
 
 2. **Conditional Statements**: Log within conditions handling loading errors or operational states to trace the application flow and identify issues.
 
@@ -414,7 +338,7 @@ It's designed to capture events such as input delays during usage, continuously 
 
  - Frequency. Stale or old data is normally less useful than fresh, up to date data, much like a stream.
 
-- Collecting data is the "easy" part. What do I do with all of this data? This is called sensemaking, literally, making sense of the data. IThe act of aggregating, graphing, plotting, and transforming your data is likely to take 90% or more of your time. It's important that you have clear graphs that represent your data accurately, and you might find it useful to graph the same data using multiple data visualization formats multiple times to get different perspectives. [Show Me the Numbers: Designing Tables and Graphs to Enlighten: Few, Stephen: 9780970601971: Books - Amazon.ca](https://www.amazon.ca/Show-Me-Numbers-Designing-Enlighten/dp/0970601972/ref=sr_1_2?crid=23RT5HWHMW45D&keywords=stephen+few&qid=1698282393&s=books&sprefix=stephen+fe%2Cstripbooks%2C131&sr=1-2) This book is intended for how to design boring graphs. Boring graphs aren't a bad thing, you don't want to be distracted by unnecessary visuals which might alter your perception of the data, or to distract you. Graphs should be used to enlighten, not confuse (at least within the technical realm.)
+- Collecting data is the "easy" part. What do I do with all of this data? This is called sensemaking, literally, making sense of the data. Aggregating, graphing, plotting, and interpreting data takes sustained effort. It's important that you have clear graphs that represent your data accurately, and you might find it useful to graph the same data using multiple data visualization formats multiple times to get different perspectives. [Show Me the Numbers: Designing Tables and Graphs to Enlighten: Few, Stephen: 9780970601971: Books - Amazon.ca](https://www.amazon.ca/Show-Me-Numbers-Designing-Enlighten/dp/0970601972/ref=sr_1_2?crid=23RT5HWHMW45D&keywords=stephen+few&qid=1698282393&s=books&sprefix=stephen+fe%2Cstripbooks%2C131&sr=1-2) This book is intended for how to design boring graphs. Boring graphs aren't a bad thing, you don't want to be distracted by unnecessary visuals which might alter your perception of the data, or to distract you. Graphs should be used to enlighten, not confuse (at least within the technical realm.)
 
 #### Why is monitoring important?
 
@@ -476,7 +400,7 @@ It's designed to capture events such as input delays during usage, continuously 
 
  - In the industry, we measure application reliability and success through something called ACE and ICE [Delve Telemetry & Monitoring. My name is Luka Bozic and I'm a... \| by Delve Engineering \| Medium](https://medium.com/@delveeng/delve-telemetry-monitoring-686cdbf4b84f).
 
- - "ICE (Ideal Customer Experience) = successes / starts". In this case, we have 999999 successes and 10000000 total starts (one error.) So, our ICE would be 0.999999.
+ - "ICE (Ideal Customer Experience) = successes / starts". In this case, we have 999,999 successes and 1,000,000 total starts (one error), the ICE is 0.999999.
 
  - "ACE (Adjusted Customer Experience) = (successes + expected failures) / starts". Expected failures are errors that are retried (succeeded), or errors that are technically not "errors". In this case, our ACE would be the same as our ICE.
 
@@ -500,6 +424,7 @@ Let's consider an example involving a simple function to process user registrati
 
 ### Poor Logging Strategy
 
+```python
 def register_user(username, password, email):
     try:
         # ... some code to add user to database ...
@@ -513,7 +438,8 @@ def register_user(username, password, email):
         print(e)
 
 # Usage
-register_user("alice", "password123", "alice@example.com")
+register_user("alice", "example-password", "alice@example.com")
+```
 
 Issues with the above code:
 
@@ -527,8 +453,9 @@ Issues with the above code:
 
 ### Good Logging Strategy
 
-Using Python's `logging` module:
+Using Python's `logging` module (with a hypothetical `db` object):
 
+```python
 import logging
 
 logging.basicConfig(level=logging.INFO)
@@ -541,18 +468,19 @@ def register_user(username, password, email):
 
         # Descriptive log message with relevant context
         logger.info(
-            f"User registration successful for username: {username}, email: {email}"
+            "User registration successful"
         )
 
     except Exception as e:
         # Logging error with context and without exposing sensitive information
         logger.error(
-            f"Failed to register user with username: {username}, email: {email}. "
-            f"Error: {type(e).__name__}"
+            "User registration failed: %s", type(e).__name__
         )
+        raise
 
 # Usage
-register_user("alice", "password123", "alice@example.com")
+register_user("alice", "example-password", "alice@example.com")
+```
 
 Improvements in the above code:
 
@@ -678,7 +606,7 @@ The aim is to reduce or eliminate ambiguity when diagnosing incorrect functional
 
 #### Monitoring software/tools
 
-Certainly! Monitoring and observability are critical components of the CI/CD pipeline, especially in production environments. Here's a list of some popular CI/CD software monitoring products:
+Monitoring and observability are critical components of the CI/CD pipeline, especially in production environments. Here's a list of some popular CI/CD software monitoring products:
 
 1\. **Datadog**: A cloud-based monitoring and analytics platform that allows for full-stack observability by integrating with numerous platforms and services. It offers real-time performance dashboards, end-to-end tracing, synthetic monitoring, and log management.
 
@@ -828,7 +756,7 @@ Further reading: Anton A. Chuvakin and Kevin J. Schmidt, *Logging and Log Manage
 
 ## What are feature flags?
 
-**Feature flags are remotely controlled `if` statements.** They allow you to alter code paths at runtime without redeploying. In CI/CD, they enable rapid, low-risk releases by:
+**Feature flags select code paths based on configuration.** Runtime-configurable flags can alter behavior without redeploying; other implementations require a restart or deployment. In CI/CD, they enable rapid, low-risk releases by:
 
 * Decoupling **deploy** (ship the code) from **release** (expose functionality).
 * Letting **in-progress features** coexist safely.
@@ -879,11 +807,11 @@ This simple approach fetches flags from a blob at runtime. It’s quick to start
 
 ### 1) Create a GitHub repository
 
-# Create/clone a repo
 ```bash
+# Create or clone a repository.
 git clone https://github.com/your-username/feature-flags-azure-storage.git
-```
 cd feature-flags-azure-storage
+```
 
 ### 2) Add a `flags.json`
 
@@ -891,16 +819,19 @@ cd feature-flags-azure-storage
 {
   "EnableSpecialFeature": true,
   "ShowNewHomepage": false,
-  "BetaTestingMode": {
-    "enabled": true,
-    "users": ["user1@example.com", "user2@example.com"]
-  }
+  "BetaTestingMode": { "enabled": true }
 }
 ```
 
 Optionally maintain **per-environment** files (e.g., `flags.dev.json`, `flags.staging.json`, `flags.prod.json`). Validate with a JSON schema in CI.
 
-### 3) Optional: GitHub Actions workflow (deploy blob)
+### 3) Configure Azure access
+
+Create the storage account and `feature-flags` container. For this public client example, publish only non-sensitive flag values, and configure read access appropriate to your application's security requirements. Do not put user identities or credentials in a publicly readable file.
+
+For automated publishing, configure a Microsoft Entra workload identity with a GitHub federated credential restricted to your repository and trusted branch or environment. Grant it the necessary blob write permission on the target container or account. Set repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, and `AZURE_STORAGE_ACCOUNT`.
+
+### 4) Deploy the flag file
 
 Create `.github/workflows/deploy-flags.yml`:
 
@@ -908,51 +839,37 @@ Create `.github/workflows/deploy-flags.yml`:
 name: Deploy Feature Flags
 on:
   push:
-    branches: [ main ]
-
+    branches: [main]
+permissions:
+  contents: read
+  id-token: write
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v3
-
-      - name: Azure Login
-        uses: azure/login@v1
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
         with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
-
-      - name: Upload to Azure Blob Storage
-        uses: azure/storage-blob-upload@v1
-        with:
-          source_dir: '.'
-          container_name: 'feature-flags'
-          storage_account: ${{ secrets.AZURE_STORAGE_ACCOUNT }}
-          sas_token: ${{ secrets.AZURE_STORAGE_SAS_TOKEN }}
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Upload flags
+        env:
+          STORAGE_ACCOUNT: ${{ vars.AZURE_STORAGE_ACCOUNT }}
+        run: az storage blob upload --auth-mode login --account-name "$STORAGE_ACCOUNT" --container-name feature-flags --name flags.json --file flags.json --overwrite
 ```
 
-> Replace the upload step with your preferred method if needed; this is illustrative.
+Restrict who can change the workflow or flag file, because publishing a flag changes application behavior. Pin actions to reviewed commit SHAs for stronger supply-chain protection.
 
-### 4) Azure Storage setup (summary)
+### 5) Commit & push
 
-* Create a **storage account** and **container** (e.g., `feature-flags`).
-* Generate a **SAS token** with read permission and sensible expiry.
-
-### 5) Add GitHub Secrets
-
-* `AZURE_CREDENTIALS` — Service principal JSON (see Azure docs).
-* `AZURE_STORAGE_ACCOUNT` — Storage account name.
-* `AZURE_STORAGE_SAS_TOKEN` — Read-only SAS token for uploads/reads.
-
-### 6) Commit & push
-
-git add .
 ```bash
+git add flags.json .github/workflows/deploy-flags.yml
 git commit -m "Initial setup with feature flags"
 git push origin main
 ```
 
-### 7) Client code (JavaScript example)
+### 6) Client code (JavaScript example)
 
 ```js
 async function fetchFeatureFlags(url) {
@@ -964,7 +881,7 @@ async function fetchFeatureFlags(url) {
 
 // Example usage
 (async () => {
-  const url = 'https://your-storage-account.blob.core.windows.net/feature-flags/flags.json?your-sas-token';
+  const url = 'https://your-storage-account.blob.core.windows.net/feature-flags/flags.json';
   const flags = await fetchFeatureFlags(url);
 
   if (flags.EnableSpecialFeature) {
@@ -972,7 +889,7 @@ async function fetchFeatureFlags(url) {
   }
 
   if (flags.BetaTestingMode?.enabled) {
-    // Check current user against BetaTestingMode.users
+    // Enable the beta UI where appropriate; enforce authorization on the server.
   }
 })();
 ```
@@ -998,7 +915,7 @@ Different cohorts may generate different data shapes. Plan migrations and compat
 
 ### Server-side evaluation (SSR/API mediation)
 
-* Resolve flags on the server so clients only receive relevant code/paths. This improves security (no hidden UI to unhide) and simplifies debugging.
+* Resolve sensitive targeting on the server and enforce authorization separately. Server-side evaluation can limit what clients receive and simplify debugging.
 
 ### Monitoring & observability
 
@@ -1083,7 +1000,7 @@ Good names prevent technical debt and make cleanup/search reliable.
 
 ### Quick checklist
 
-* [ ] Add a flag behind every non-trivial user-facing change.
+* [ ] Decide whether a flag is useful for the change; avoid unnecessary flags.
 * [ ] Decide targeting and metrics **before** rollout.
 * [ ] Log resolved flag states with errors and key events.
 * [ ] Prefer server-side evaluation and avoid shipping unused code.
@@ -1139,8 +1056,9 @@ A **Dockerfile** is a text file with instructions to build a Docker **image**—
 
 **Example: simple Python web app Dockerfile**
 
-# 1) Base image
-FROM python:3.8-slim
+```dockerfile
+# 1) Base image (choose and pin a supported version for your project)
+FROM python:3.12-slim
 
 # 2) Working directory
 WORKDIR /app
@@ -1149,13 +1067,14 @@ WORKDIR /app
 COPY . /app
 
 # 4) Install dependencies
-RUN pip install --trusted-host pypi.python.org -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
 # 5) Expose port (example)
 EXPOSE 80
 
 # 6) Default command
 CMD ["python", "app.py"]
+```
 
 **Notes**
 
@@ -1182,7 +1101,7 @@ docker tag d49c4d85c3ea myuser/myapp:v1.0
 
  * **SemVer**: `v1.2.3`
  * **Channels**: `dev`, `staging`, `prod`
- * **Immutability**: short **Git SHA** (`sha-abc123`)
+ * **Traceability**: short **Git SHA** (`sha-abc123`); tags can still be moved, so record the image digest for immutability
  * Combine: `v1.2.3-sha-abc123`
 * Avoid relying on `latest`; be explicit.
 
@@ -1284,10 +1203,6 @@ az acr repository show-tags --name myregistry --repository myapp --output table
 ### Blue-green database deployment strategies
 
 * See ***Refactoring Databases*** for patterns and caveats; treat schema changes as versioned, reversible artifacts aligned to the app release cadence.
-
----
-
-Here’s a tighter, de-duplicated version that keeps the substance and flow.
 
 ---
 

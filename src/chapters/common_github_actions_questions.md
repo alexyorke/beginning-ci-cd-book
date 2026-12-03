@@ -88,7 +88,8 @@
 - How can I monitor ARC components (controller, scale sets, runners) and gather metrics?
 - What are common strategies for optimizing the performance of ARC self-hosted runners?
 - Can ARC be configured to manage runners on VMs (e.g., via KubeVirt) instead of pods?
-- Is cert-manager required for setting up ARC? \* How can I troubleshoot communication issues when the ARC controller and runner scale sets are deployed in different Kubernetes namespaces?
+- Is cert-manager required for setting up ARC?
+- How can I troubleshoot communication issues when the ARC controller and runner scale sets are deployed in different Kubernetes namespaces?
 
 **6. Secrets, Variables, Authentication & Permissions**
 - Can secrets defined at different levels (repository, environment, organization) have the same name, and how are they prioritized?
@@ -106,7 +107,8 @@
 - How can secrets from external vaults (like HashiCorp Vault or AWS Parameter Store) be securely fetched and used within a workflow?
 - How should OIDC be configured for repositories within an organization versus personal repositories?
 - Is it necessary to store deployment target details like server IPs as secrets?
-- How can I store multi-line secrets or files (like `.pem` keys or `.mobileprovision` files) as GitHub Secrets, especially considering potential size limits? \* How can I decrypt a password or use a SALT value stored as a secret within a workflow step?
+- How can I store multi-line secrets or files (like `.pem` keys or `.mobileprovision` files) as GitHub Secrets, especially considering potential size limits?
+- How can I decrypt a password or use a SALT value stored as a secret within a workflow step?
 
 **7. Artifacts & Caching**
 - How can build artifacts from one job be used in a subsequent job?
@@ -124,7 +126,8 @@
 - How can a cache created in one job be restored in a different job within the same workflow run?
 - Can Docker images or layers be cached using `actions/cache`?
 - Can `actions/cache` handle very large cache sizes (tens of GBs)?
-- Is it possible/recommended to cache `apt` package downloads? \* Can the cache key for `actions/cache` be dynamically generated?
+- Is it possible/recommended to cache `apt` package downloads?
+- Can the cache key for `actions/cache` be dynamically generated?
 
 **8. Testing & Code Quality Integration**
 - How can I ensure the integrity of tests run in Actions? Can steps be skipped or results falsified?
@@ -136,7 +139,8 @@
 - How can a workflow job be configured to fail based on SonarQube analysis results (e.g., quality gate)?
 - How are unit test cases typically added to an Actions workflow?
 - How can Actions run tests against multiple language versions (e.g., Python 3.9, 3.10, 3.11) using a matrix?
-- Is it better practice to run tests _before_ merging a PR or _after_ merging to the main branch? \* What specific steps are needed to run tests for older frameworks like .NET Framework 4.8 in Actions?
+- Is it better practice to run tests _before_ merging a PR or _after_ merging to the main branch?
+- What specific steps are needed to run tests for older frameworks like .NET Framework 4.8 in Actions?
 
 **9. Docker, Builds & Containerization**
 - What are common ways Docker images are used within Actions?
@@ -176,7 +180,8 @@
 
 **11. Local Testing (`act`)**
 - Can `act` run an entire workflow, respecting job dependencies, or only individual jobs?
-- How can GitHub Secrets be provided to `act` for local testing without exposing them? \* What are the limitations of `act` compared to running workflows on GitHub's actual runners?
+- How can GitHub Secrets be provided to `act` for local testing without exposing them?
+- What are the limitations of `act` compared to running workflows on GitHub's actual runners?
 
 **12. Workload Identity Federation (WIF)**
 - How does WIF authentication work when used within reusable workflows called from different repositories?
@@ -210,8 +215,9 @@
 - Why might a .NET 8 deployment fail with `Package deployment using ZIP Deploy failed`?
 - What causes `denied: Permission "artifactregistry.repositories.uploadArtifacts" denied...` when pushing to GCP Artifact Registry?
 - Why might a workflow run successfully but the deployed application (e.g., on GKE pod) not reflect the latest code changes?
-- What causes `refusing to allow an OAuth App to create or update workflow... without \`workflow\` scope`error on push?
- * How to fix`Error: The version '3.x' with architecture 'x64' was not found...` when running a composite action? \* Why might an Actions deployment succeed but the application be unreachable at its public IP?
+- What causes `refusing to allow an OAuth App to create or update workflow... without \`workflow\` scope` error on push?
+- How to fix `Error: The version '3.x' with architecture 'x64' was not found...` when running a composite action?
+- Why might an Actions deployment succeed but the application be unreachable at its public IP?
 
 **14. General Guidance & Best Practices**
 - Are there courses or resources focusing on Actions best practices, organization, and advanced tips?
@@ -221,4 +227,5 @@
 - What branching strategies work well with GitHub Actions environments and deployment workflows?
 - How should complex deployments (e.g., 20+ resources, multi-subscription) be organized using Actions?
 - How can I handle variability in deployments (different resources/parameters each time) effectively within Actions?
-- What is the best practice for updating image tags in Kubernetes manifests within a CI pipeline (e.g., GitOps approach)? \* Is it better to use official GitHub Actions (like `actions/checkout`) or third-party ones? What are the trade-offs?
+- What is the best practice for updating image tags in Kubernetes manifests within a CI pipeline (e.g., GitOps approach)?
+- Is it better to use official GitHub Actions (like `actions/checkout`) or third-party ones? What are the trade-offs?

@@ -82,7 +82,7 @@ jobs:
     runs-on: self-hosted   # or a custom label you assigned during registration
 ```
 
-> **Important:** Do not use personal or shared developer machines as permanent self-hosted runners in production. There is minimal isolation between jobs — the runner executes directly on the host, has access to all installed software, and retains state between runs unless you actively clean it up. Use a dedicated VM or container-based runner instead.
+> **Important:** Avoid using a personal or shared developer machine as a permanent production runner. Self-hosted jobs can access the host and leave state behind. Use dedicated, preferably ephemeral infrastructure with restricted network access and credentials. Untrusted pull-request code is especially risky on persistent runners; isolate it from sensitive resources or use GitHub-hosted runners.
 
 ---
 
@@ -153,7 +153,7 @@ GitHub-hosted runners come with a large set of pre-installed tools. The full lis
 
 [actions/runner-images: ubuntu/Ubuntu2204-Readme.md](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2204-Readme.md)
 
-The runner image is updated periodically. This means `npm`, `python`, `docker`, and other tools may be updated underneath you. If builds start failing after no code changes, check whether the runner image was recently updated and whether a newly installed version of a tool changed behavior.
+The linked page describes a particular Ubuntu image, not necessarily the current `ubuntu-latest` image. Runner images are updated periodically, so installed tool versions can change. Check the image used by the job and its published tool list when investigating a regression.
 
 ### Installing additional software
 
@@ -171,12 +171,7 @@ Disadvantage: Ubuntu LTS repos lag behind upstream versions. Use a PPA or altern
 
 **2. curl/bash install scripts**
 
-```yaml
-- name: Install via official install script
-  run: curl -fsSL https://deno.land/install.sh | sh
-```
-
-Risk: the remote script can change, be unavailable, or execute partially (e.g., on network timeout). A partially-executed install script can leave the system in an inconsistent state. Where possible, prefer pinning the script to a specific version hash and verifying the checksum. Avoid `curl | bash` for security-sensitive tooling — see the Security and Governance aside.
+Downloading and immediately executing a remote installation script gives the source control over code running in your job. Prefer a trusted, versioned package or action. If a script is necessary, download a specific version, verify it against a trusted published checksum or signature, inspect it as appropriate, and then run it.
 
 **3. Custom Docker images**
 
@@ -188,7 +183,7 @@ jobs:
       image: my-registry/my-build-image:1.2.3
 ```
 
-Advantages: fully controlled, reproducible environment; all dependencies are locked at image build time.
+Advantages: more control over the environment and its packaged dependencies. Pin the image by digest and manage any dependencies fetched at runtime to improve reproducibility.
 Disadvantage: adds complexity (image maintenance, registry authentication, layer management). The image itself needs to be updated for security patches.
 
 **4. Private package repositories**

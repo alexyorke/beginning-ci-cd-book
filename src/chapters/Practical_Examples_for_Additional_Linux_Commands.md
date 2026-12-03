@@ -77,13 +77,7 @@ sudo apt remove vim
 
 ### Tips on working with JSON
 
-I would be tempted to use Python if you are doing advanced string manipulation/JSON.
-
-Common commands. Lots are for managing GitHub releases/tags/GitHub API and extracting release ids and such. jq -r very popular (raw output, that is, no quotes.) jq -c also popular (print on one line.) jq --arg should be used more frequently; variable injection manually is very weird as to what people are doing. Using -c with -r is redundant. You can also avoid piping jq to jq via jq '.icons \| keys \| .\[\]' manifest.json. Lots of unnecessary uses of cat and echo; jq can pass in a filename as its second argument.
-
-Jq is a command-line JSON parser. It is very powerful and can even parse messy JSON. However, it has a few useful features to ensure output correctness and safety. As with all commands, it has some behaviors on failure which may or may not be desirable.
-
-Knowing about the pitfalls and workarounds allow you to use jq more robustly and avoid changing it with other commands which can cause parsing issues later on that are difficult to debug.
+`jq` reads, filters, and transforms JSON. Use `-r` for raw strings, `-c` for compact JSON, and `--arg` or `--argjson` to pass values into filters without manually constructing jq code. These options can be combined when their effects are useful. `jq` can read a filename directly; a separate `cat` is not required. For complex application logic, a general-purpose language may be easier to maintain.
 
 ### Use jq -r if you don't want quotes; don't use tr -d
 
@@ -111,69 +105,18 @@ echo '{"x":"\"Three\""}' | jq -r .x
 
 The output is "Three" (with quotes) which probably was intended.
 
-### If the JSON isn't valid, jq will stop parsing and will print incomplete output
+### Check parsing errors and pipeline status
 
-Be careful when parsing documents that could be invalid JSON because jq will print the first part that parsed correctly. If you're piping it, it may appear that it was parsed in its entirety. Always check status codes to ensure that the entire JSON block was parsed.
-
-For example, I have a JSON document with one syntactically invalid entry but several entries before it are valid.
-
-I run jq .\[\].friends test and get:
-
-\...
-
-\[
-
-{
-
-"id": 0,
-
-"name": "Rosario Melendez"
-
-},
-
-{
-
-"id": 1,
-
-"name": "Melendez Brennan"
-
-},
-
-{
-
-"id": 2,
-
-"name": "Vincent Spence"
-
-}
-
-\]
-
-parse error: Expected separator between values at line 448, column 7
-
-I get output, but that output is incomplete. Ensure you check the status code from jq (in this case it was 4.) If I stored it in a variable, I would get a string but that string would be invalid because the parsing error didn't parse the entire file. If I just checked if the variable's length wasn't zero, then I wouldn't be getting the right output.
-
-#### Just use set -e\...right? Right?
-
-You may think that set -e will help. It can, if the output isn't piped. If it is piped, then the receiving program could line-buffer the input and start processing it when it could be invalid or incomplete.
-
-It's easy to test this. Simply run:
-
-#!/bin/bash
-
-set -e
-
-true \| jq invalid \| echo test
+`jq` can emit output for earlier JSON values before encountering an invalid later value. Check its exit status before relying on the results. A later command in a shell pipeline may succeed even when `jq` fails:
 
 ```bash
-echo "I am still running"
+#!/bin/bash
+set -e
+printf 'not JSON' | jq . | cat
+echo "The pipeline status came from cat"
 ```
 
-The output is "test" followed by "I am still running" (although some errors), even though the command jq invalid failed (because the file doesn't exist.) The script still continued to run even though one of the lines returned a failure code. Also, the exit code from the script is 0, indicating success even though it was unsuccessful.
-
-#### Considerations
-
-Use jq's empty filter to validate the file before parsing, or check the error code after parsing the JSON.
+In Bash, `set -o pipefail` makes the pipeline report a failure when a command in it fails. It does not prevent a downstream command from consuming partial output. For operations that must process only complete, valid results, write the output to a temporary file and act on it only after `jq` succeeds.
 
 ### Be careful with jq -r and newlines
 
@@ -211,7 +154,7 @@ Here, Cherie and Frederick are on two seperate lines. If you were to parse them,
 
 #### Considerations
 
-Use jq -0 instead of -r to delimit using null characters.
+With jq 1.7 or later, `--raw-output0` emits NUL-delimited strings for consumers that understand NUL delimiters; it fails if an output string itself contains a NUL. Alternatively, keep each value JSON-encoded with `jq -c` and parse it as JSON.
 
 ### Don't quote the output yourself, use -R
 
@@ -241,7 +184,7 @@ This yields `"\u00c1"`.
 
 #### Considerations
 
-Use -a when you need unicode safety.
+Use `-a` when the receiving system requires ASCII-only JSON. UTF-8 is valid JSON and is normally preferable when supported.
 
 ### Use @filters instead of $() when concatenating strings
 
@@ -288,5 +231,3 @@ These commands are using the GitHub API to perform a variety of tasks related to
 8\. **Setting Environment Variables**: Several commands set environment variables based on data fetched from the GitHub API, such as release tags, version numbers, or asset IDs. This is a common practice in CI/CD pipelines to pass dynamic data between steps.
 
 Overall, these commands represent a diverse set of automated tasks related to software development and deployment, leveraging GitHub as a central platform for source code management and CI/CD processes.
-
-**[After this, here are the next sections (not finished) it will continue with the weather app And introduce more complex things such as blue-green deployments as well as advanced deployment strategies including ARM and BICEP templates, infrastructure as code, security, and everything described below.]**

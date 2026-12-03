@@ -42,7 +42,7 @@ These shifts require that the application itself is modular and easy to modify, 
 
 Here is what the software development process looks like when using CI/CD. Note that many of these processes are automated.
 
-### ![](./images/image3.png)
+![CI/CD flow from a developer's changes through review, builds, and deployment](./images/cicd-workflow.svg)
 
 ### Why is CI/CD important?
 

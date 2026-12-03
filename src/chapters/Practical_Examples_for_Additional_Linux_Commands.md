@@ -170,16 +170,24 @@ Knowing about the pitfalls and workarounds allow you to use jq more robustly and
 
 Say you have a value in a JSON string that has quotes but you want to remove the quotes. You could do:
 
-echo "{\"x\":\"3\"}" \| jq .x \| tr -d '"' which returns 3.
+```bash
+echo '{"x":"3"}' | jq .x | tr -d '"'
+```
+
+This returns `3`.
 
 The issue is that you're assuming that the JSON will have no quoted values. For example, this returns the wrong value:
 
-echo "{\"x\": \"\\\\\"Three\\\\\"\" }" \| jq .x \| tr -d '"' returns \\Three\\ instead of just the word "Three" (with quotes.) This was probably not intended.
+```bash
+echo '{"x":"\"Three\""}' | jq .x | tr -d '"'
+```
+
+The result contains backslashes because `tr` removes the quotes from the JSON representation, rather than decoding the JSON string.
 
 If you use -r:
 
 ```bash
-echo "{"x": ""Three"" }" \| jq -r .x
+echo '{"x":"\"Three\""}' | jq -r .x
 ```
 
 The output is "Three" (with quotes) which probably was intended.
@@ -312,19 +320,27 @@ echo "Á" \| jq -a -R yields "\u00c1" (with quotes.)
 
 Use -a when you need unicode safety.
 
-### Use \@filters instead of \$(\...) when concatenating strings
+### Use @filters instead of $() when concatenating strings
 
 Running this command produces the right output,
 
-echo "{\"page\": 3}" \| echo "https://example.com/search?id=\$(jq .page)" (outputs [https://example.com/search?id=3](https://example.com/search?id=3)).
+```bash
+echo '{"page":3}' | jq -r '"https://example.com/search?id=\(.page)"'
+```
+
+This outputs `https://example.com/search?id=3`.
 
 But it gets dangerous if the number turns into text that contains non-URI safe characters:
 
-echo "{\"page\": \"\[3-2\]\"}" \| echo "https://example.com/search?id=\$(jq .page)" which returns [https://example.com/search?id="\[3](https://example.com/search?id=%22%5B3)-2\]" . If you were to pipe this URL into curl, curl interprets the square brackets as a URL range. Curl fails to download that URL with the error, "curl: (3) \[globbing\] bad range in column 26".
+If the value contains characters such as `[3-2]`, inserting it without URL encoding can cause `curl` to interpret the brackets as a range and report a bad-range error.
 
 However, running:
 
-echo "{\"page\": \"\[3-2\]\"}" \| jq '@uri "[https://www.google.com/search?q=\\(.page)](<https://www.google.com/search?q=%5C(.page)>)"' which returns "[https://www.google.com/search?q=%5B3-2%5D](https://www.google.com/search?q=%5B3-2%5D)". This is URL safe.
+```bash
+echo '{"page":"[3-2]"}' | jq -r '@uri "https://example.com/search?id=\(.page)"'
+```
+
+This returns `https://example.com/search?id=%5B3-2%5D`; the interpolated value is URL encoded.
 
 #### Considerations
 

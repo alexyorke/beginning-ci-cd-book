@@ -142,18 +142,19 @@ Let's illustrate these concepts with common scenarios, drawing on patterns obser
 
 **Scenario:** Setting the Docker image tag in a Kubernetes `deployment.yaml` based on the commit SHA.
 
-- **Template (`k8s/deployment.template.yaml`):**
- ```yaml
- apiVersion: apps/v1
- kind: Deployment
- # ... metadata ...
- spec:
- template:
- spec:
- containers:
- - name: my-app
- image: my-registry/my-app:<IMAGE_TAG> # Placeholder
- ```
+**Template (`k8s/deployment.template.yaml`):**
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+# ... metadata ...
+spec:
+  template:
+    spec:
+      containers:
+        - name: my-app
+          image: my-registry/my-app:<IMAGE_TAG> # Placeholder
+```
 - **Transform Command:**
  ```bash
  # Use shell command substitution and sed
@@ -199,15 +200,17 @@ Let's illustrate these concepts with common scenarios, drawing on patterns obser
 
 Yes, absolutely. This is done by sequencing the transformation commands in your pipeline script. Each command operates on the output of the previous one.
 
+```yaml
 steps:
- - name: Copy template
- run: cp config.template.xml config.xml
- - name: Remove debug attributes (using xmlstarlet or similar)
- run: xml ed -L -d "/configuration/system.web/compilation/@debug" config.xml # Example command
- - name: Replace connection string placeholder
- run: sed -i 's|__DB_CONN__|${{ secrets.PROD_DB }}|' config.xml
- - name: Set API URL variable
- run: sed -i 's|__API_URL__|${{ env.PROD_API_URL }}|' config.xml
+  - name: Copy template
+    run: cp config.template.xml config.xml
+  - name: Remove debug attributes (using xmlstarlet or similar)
+    run: xml ed -L -d "/configuration/system.web/compilation/@debug" config.xml
+  - name: Replace connection string placeholder
+    run: sed -i 's|__DB_CONN__|${{ secrets.PROD_DB }}|' config.xml
+  - name: Set API URL variable
+    run: sed -i 's|__API_URL__|${{ env.PROD_API_URL }}|' config.xml
+```
 
 #### How do I handle environment-specific settings during file transformation?
 
@@ -289,96 +292,78 @@ Here are concrete examples showcasing the various usages of cd within a GitHub A
 
 **1. Going Back a Directory:**
 
+```yaml
 - name: Move to Parent Directory
-
-run: cd ..
+  run: cd ..
+```
 
 This navigates to the parent directory of the current working directory.
 
 **2. Conditional Directory Change:**
 
+```yaml
 - name: Enter Optional Directory
+  run: |
+    if [ -d optional-directory ]; then
+      cd optional-directory
+      # Perform operations within the optional directory.
+    fi
+```
 
-run: cd optional-directory && true
-
-This attempts to change to optional-directory. The && true ensures the step succeeds even if the directory doesn't exist, preventing workflow failures.
+This enters `optional-directory` only if it exists. Put any commands that need that directory in the same step: directory changes do not persist between steps.
 
 **3. Going Back Two Directories:**
 
+```yaml
 - name: Move Two Levels Up
-
-run: cd ../../
+  run: cd ../../
+```
 
 This navigates two levels up in the directory hierarchy.
 
-**4. Home Directory (Workspace):**
+**4. Home Directory:**
 
-- name: Access Workspace Directory
+```yaml
+- name: Access Home Directory
+  run: |
+    cd ~/
+    # Perform operations within the home directory.
+```
 
-run: \|
-
-cd \~/
-
-\# Perform operations within the workspace
-
-This moves to the workspace directory, represented by \~, which is the default directory for your workflow.
+This moves to the runner's home directory. The workflow workspace is a separate location, available through `GITHUB_WORKSPACE`.
 
 **5. "Working-directory" for Specificity:**
 
+```yaml
 - name: Build Project
-
-working-directory: ./project-folder
-
-run: \|
-
-```bash
-npm install
+  working-directory: ./project-folder
+  run: |
+    npm install
+    npm run build
 ```
 
-```bash
-npm run build
-```
-
-This uses the working-directory option to specify a different starting directory for this step, enhancing clarity and control.It's important because CD only applies to this step and it gets reset.For all the subsequent steps. Also, this is important when you are using scripts in different languages. So using the working directory means that you can use an action for example. And thought well, just change that you're not able to run a script plus an action at the same time. So in this way working directory is a little bit more agnostic.
+The `working-directory` option sets the starting directory for this `run` step. Each step runs in its own process, so a `cd` in one step does not change the starting directory of later steps. The option applies to `run` steps, not steps that use an action.
 
 **Complete Example:**
 
+```yaml
 name: CI/CD Pipeline
-
 on:
-
-push:
-
-branches:
-
-- main
-
+  push:
+    branches:
+      - main
 jobs:
-
-build:
-
-runs-on: ubuntu-latest
-
-steps:
-
-- uses: actions/checkout@v3
-
-- name: Navigate to Project
-
-working-directory: ./my-project
-
-run: \|
-
-```bash
-echo "Current directory: \$(pwd)"
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Navigate to Project
+        working-directory: ./my-project
+        run: |
+          echo "Current directory: $(pwd)"
+          cd src
+          echo "Building in directory: $(pwd)"
+          # ... build commands ...
 ```
-
-cd src
-
-```bash
-echo "Building in directory: \$(pwd)"
-```
-
-\# \... build commands \...
 
 This example shows how cd and working-directory can be used to navigate directories and control the context for different steps in your workflow, promoting organization and clarity in your CI/CD processes.

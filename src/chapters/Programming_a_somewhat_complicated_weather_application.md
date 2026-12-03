@@ -82,13 +82,13 @@ This provides a nice name we can use later and helps us inventory and group our 
 
 1\. **Install Node.js and npm:**
 
-- Visit \[Node.js's website\](https://nodejs.org/) and download the installer for your operating system. This will also install npm (Node Package Manager) which is essential for managing JavaScript packages.
+- Visit [Node.js's website](https://nodejs.org/) and download the installer for your operating system. This will also install npm (Node Package Manager) which is essential for managing JavaScript packages.
 
 - To verify the installation, run `node -v` and `npm -v` in your terminal or command prompt. **This should display the current versions of Node.js and npm installed. Keep a note of this as you'll need it for later.**
 
 2\. **Install a Code Editor:**
 
-- A code editor will help you to write your code more efficiently. \[Visual Studio Code\](https://code.visualstudio.com/) is a popular choice among developers because it supports JavaScript and React out of the box, along with many useful extensions.
+- A code editor will help you to write your code more efficiently. [Visual Studio Code](https://code.visualstudio.com/) is a popular choice among developers because it supports JavaScript and React out of the box, along with many useful extensions.
 
 ### Installing Git
 
@@ -96,7 +96,7 @@ This provides a nice name we can use later and helps us inventory and group our 
 
 1\. **Download the Installer:**
 
-- Visit the official Git website: \[Git Downloads\](https://git-scm.com/downloads).
+- Visit the official Git website: [Git Downloads](https://git-scm.com/downloads).
 
 - Click on "Windows" to download the latest version of Git for Windows.
 
@@ -108,7 +108,7 @@ This provides a nice name we can use later and helps us inventory and group our 
 
 3\. **Verify Installation:**
 
-- Open Command Prompt (cmd) and type `git \--version`. This command will display the installed version of Git if the installation was successful.
+- Open Command Prompt (cmd) and type `git --version`. This command will display the installed version of Git if the installation was successful.
 
 **macOS:**
 
@@ -130,7 +130,7 @@ brew install git
 
 2\. **Verify Installation:**
 
-- In the Terminal, type `git \--version` to confirm that Git is installed.
+- In the Terminal, type `git --version` to confirm that Git is installed.
 
 **Linux:**
 
@@ -160,7 +160,7 @@ sudo dnf install git
 
 2\. **Verify Installation:**
 
-- Type `git \--version` in the terminal to check the installed version.
+- Type `git --version` in the terminal to check the installed version.
 
 ### Installing GitHub Desktop (optional)
 
@@ -168,7 +168,7 @@ sudo dnf install git
 
 1\. **Download GitHub Desktop:**
 
-- Visit the GitHub Desktop download page: \[GitHub Desktop\](https://desktop.github.com/).
+- Visit the GitHub Desktop download page: [GitHub Desktop](https://desktop.github.com/).
 
 - Click on the download link for Windows or macOS, depending on your operating system.
 
@@ -250,7 +250,7 @@ npm start
 
 1\. **Choose a Weather API:**
 
-- For real-time weather data, you can use APIs like \[OpenWeatherMap\](https://openweathermap.org/) or \[WeatherAPI\](https://www.weatherapi.com/). You will need to sign up and obtain an API key.
+- For real-time weather data, you can use APIs like [OpenWeatherMap](https://openweathermap.org/) or [WeatherAPI](https://www.weatherapi.com/). You will need to sign up and obtain an API key.
 
 2\. **Install Axios:**
 
@@ -876,50 +876,43 @@ Now that we verified our changes locally, we can now set up the pipeline to see 
 
 The current pipeline merely prints "hello world" and does not inspire confidence in the build artifacts. Let’s update it to perform meaningful tasks like installing dependencies, building, and testing the project. Edit your main YAML file with the following content:
 
+```yaml
 name: Build client app
-
 on:
- workflow_dispatch:
- pull_request:
- types: [opened]
- push:
- branches:
- - main # Triggers on pushes to the main branch. With workflow_dispatch, you can also run it manually.
-
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
 jobs:
- build-and-deploy: # A single job to run everything for now.
- runs-on: ubuntu-latest
-
- steps:
- - uses: actions/checkout@v2 # Clones the repository.
-
- - name: Set up Node.js
- uses: actions/setup-node@v2 # Installs Node.js.
- with:
- node-version: "14" # Specify your Node.js version.
-
- - name: Install dependencies
- run: npm ci
-
- - name: Build the project
- run: npm run build
-
- - name: Test the project
- run: npm run test
-
- - name: Upload artifacts
- uses: actions/upload-artifact@master
- with:
- name: my-artifact
- path: path/to/artifact
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20' # Choose a version supported by your project.
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build the project
+        run: npm run build
+      - name: Test the project
+        run: npm test -- --watch=false
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-artifact
+          path: build/
+```
 
 **Workflow Steps Explanation:**
 
 1. **Checkout Step:** 
- Uses `actions/checkout@v2` to clone your repository and set the working directory.
+ Uses `actions/checkout@v4` to clone your repository and set the working directory.
 
 2. **Node Version Setup:** 
- Sets up Node.js (version 14) for your build environment.
+ Sets up the Node.js version chosen for your project.
 
 3. **Dependency Installation:** 
  Installs project dependencies with `npm ci`.
@@ -1097,58 +1090,34 @@ Create a new workflow at .github/workflows/deploy.yml and insert the following c
 - Add a GitHub Actions workflow file to handle deployment:
 
 
+The following example downloads the artifact from a completed run of the `Build client app` workflow. It assumes the build uploaded an artifact named `my-artifact` and the repository has access to the configured storage account.
+
+```yaml
 name: Deploy to Azure Storage
-
 on:
-
-push:
-
-branches:
-
-- main
-
+  workflow_run:
+    workflows: [Build client app]
+    types: [completed]
+permissions:
+  actions: read
+  contents: read
 jobs:
-
-download-and-deploy:
-
-runs-on: ubuntu-latest
-
-steps:
-
-- name: Checkout Repository
-
-uses: actions/checkout@v2
-
-- name: Download Artifacts
-
-uses: actions/download-artifact@v2
-
-with:
-
-name: your-artifact-name \# Specify your artifact name here
-
-path: path/to/artifacts \# Specify path to download the artifacts to
-
-- name: Deploy to Azure Blob Storage
-
-uses: Azure/azure-cli@v1.1.0 \# Using official Azure CLI action for deployment
-
-with:
-
-inlineScript: \|
-
-```bash
-az storage blob upload-batch -s path/to/artifacts -d $web --connection-string ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: my-artifact
+          path: path/to/artifacts
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id }}
+      - name: Upload to Azure Blob Storage
+        env:
+          AZURE_STORAGE_CONNECTION_STRING: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
+        run: az storage blob upload-batch --source path/to/artifacts --destination '$web' --overwrite
 ```
-
-```bash
-az storage blob sync -s path/to/artifacts -d $web --connection-string ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
-```
-
-env:
-
-AZURE_STORAGE_CONNECTION_STRING: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
-
 
 - **Secure Your Workflow**:
 
@@ -1250,9 +1219,10 @@ If you try to start another instance of this workflow while it is running, then 
 
 You might want something like this,
 
-- name: Display Release Version
-
-run: echo "Deploying Release Version \$RELEASE_VERSION"
+```yaml
+- name: Display release version
+  run: echo "Deploying release version $RELEASE_VERSION"
+```
 
 Which can indicate which release is currently being deployed and where they are at.
 
@@ -1303,47 +1273,24 @@ After setting up your environments with required approvals, you need to modify y
 Here's an example snippet:
 
 ```yaml
-
 jobs:
-
-deploy:
-
-runs-on: ubuntu-latest
-
-environment:
-
-name: production
-
-url: ${{ steps.deploy.outputs.url }} \# Optional: This can show a URL in the GitHub deployment
-
-steps:
-
-- name: Checkout code
-
-uses: actions/checkout@v2
-
-- name: Setup Node
-
-uses: actions/setup-node@v2
-
-with:
-
-node-version: '14'
-
-- name: Install dependencies
-
-run: npm install
-
-- name: Build and Deploy
-
-id: deploy
-
-run: \|
-
-npm run build
-
-echo "::set-output name=url::http://example.com" \# Simulated deployment output
-
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - name: Build and deploy
+        id: deploy
+        run: |
+          npm run build
+          # Replace this simulated URL with the actual deployment result.
+          echo "url=https://example.com" >> "$GITHUB_OUTPUT"
 ```
 
 ### Step 3: Commit and Push Changes

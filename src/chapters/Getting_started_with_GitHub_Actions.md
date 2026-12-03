@@ -131,7 +131,7 @@ In order to run a workflow, you need a GitHub account and potentially a GitHub E
 
 ### 1. Sign Up for GitHub
 
-- Go to \[GitHub\](https://github.com/).
+- Go to [GitHub](https://github.com/).
 
 - Click on the "Sign up" button at the top right corner of the page.
 
@@ -143,7 +143,7 @@ In order to run a workflow, you need a GitHub account and potentially a GitHub E
 
 - **If your organization already has GitHub Enterprise**: You will need an invitation to join from your organization's GitHub Enterprise admin. Once invited, you can log in using the credentials or SSO (Single Sign-On) method prescribed by your organization.
 
-- **If you are setting up a new GitHub Enterprise**: You can start a trial or purchase it by visiting the \[GitHub Enterprise page\](https://github.com/enterprise). Setting up GitHub Enterprise usually requires more extensive IT involvement to handle the installation on cloud or on-premises infrastructure.
+- **If you are setting up a new GitHub Enterprise**: You can start a trial or purchase it by visiting the [GitHub Enterprise page](https://github.com/enterprise). Setting up GitHub Enterprise usually requires more extensive IT involvement to handle the installation on cloud or on-premises infrastructure.
 
 ### 3. Create a New Repository
 

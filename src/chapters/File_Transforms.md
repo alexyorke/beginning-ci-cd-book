@@ -1,4 +1,4 @@
-﻿## Chapter X: File Transforms
+## File Transforms
 
 > Warning: this chapter may require significant revisions as some file transformations suggested are not best practice.
 

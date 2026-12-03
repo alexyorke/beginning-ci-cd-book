@@ -1,4 +1,6 @@
-Okay, here are the consolidated and rephrased questions, grouped by topic, as if asked by a single person learning Docker and CI/CD concepts. Frequencies are estimated based on the provided list.
+## Common Docker Questions
+
+These questions are grouped by topic. The frequency figures are rough estimates from the source material.
 
 **Fundamentals & Concepts:**
 

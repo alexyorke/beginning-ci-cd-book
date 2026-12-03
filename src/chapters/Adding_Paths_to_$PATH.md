@@ -1,36 +1,22 @@
-﻿## **Adding Paths to \$PATH:**
+## Adding Paths to `$PATH`
 
+The shell searches the directories in `PATH` from left to right when locating an executable. To put a directory first for the current shell and its child processes:
 
-**1. Using export:**
+```bash
+export PATH="$HOME/.npm-global/bin:$PATH"
+```
 
-**Adding a single path:\
-** export PATH=\~/.npm-global/bin:\$PATH
+To prepend more than one directory, separate them with colons:
 
-- This appends the directory \~/.npm-global/bin to the beginning of the \$PATH variable.
+```bash
+export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
+```
 
-**Adding multiple paths:\
-** export PATH=\~/.local/bin:/usr/local/bin:\$PATH
+These changes last for the current shell session. To apply them in future sessions, add the appropriate line to your shell's startup file, such as `~/.bashrc`, `~/.profile`, or `~/.zshrc`, depending on your shell and how it is launched.
 
-- This adds two paths, \~/.local/bin and /usr/local/bin, to the beginning of \$PATH.
+Avoid `eval` for simple path updates: it executes a string as shell code and can introduce security problems if that string contains untrusted input. In GitHub Actions, use `GITHUB_PATH` to add a directory for subsequent steps in the same job:
 
-**Important Notes:**
-
-- **Order matters:** The order of paths in \$PATH is significant. When you run a command, your shell searches for the executable in the directories listed in \$PATH from left to right. Therefore, adding a path to the beginning (like we did above) ensures that it's checked first.
-
-- **Temporary vs. Permanent:** The export command only sets the \$PATH variable for the current shell session. To make the change permanent, you'll need to add it to your shell's configuration file:
-
- - **Bash:** Add the export line to your .bashrc or .profile file.
-
- - **Zsh:** Add it to your .zshrc file.
-
-
-**2. Using eval and inline commands:**
-
-The eval command evaluates a string as a command. This is helpful for dynamically building path modifications. The author recommends against this as this could cause arbitrary code execution.
-
-**Example:\
-** eval 'export PATH=\$PATH:\$(echo "/path/to/your/bin")'
-
-- - This line uses echo to generate the path string dynamically (good for variable-based paths).
-
- - It then uses eval to evaluate the entire string as a command, effectively adding the path to \$PATH.
+```yaml
+- name: Add a tool directory to PATH
+  run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+```

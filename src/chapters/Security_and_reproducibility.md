@@ -1,6 +1,6 @@
 ## Security and reproducibility
 
-**Add Git Credential Manager here too and say to use OAuth instead of PATs**
+Git credential helpers, such as Git Credential Manager, can help manage authentication securely. Prefer short-lived credentials and the authentication method supported by your provider.
 
 ### Setting up security policies
 
@@ -161,11 +161,9 @@ Given the importance of security in today's software landscape, those interested
 
  - Anything can be uploaded to a server in the post-install scripts. To check which packages have these scripts (or scripts in general):
 
- ```bash
 ```bash
- npm view js-common --json | jq .scripts
+npm view js-common --json | jq .scripts
 ```
- ```
 
  - Use example of ransomware npm package as an example
 
@@ -393,11 +391,9 @@ Signing commits using a YubiKey and Git involves several steps, but it provides 
 3. **Configure Git to Use GPG**:
  a. Tell Git about GPG:
 
- ```bash
 ```bash
-   git config --global gpg.program $(which gpg)
+git config --global gpg.program $(which gpg)
 ```
- ```
 
  b. Get your GPG key ID (usually the last 8 characters):
 
@@ -415,38 +411,30 @@ Signing commits using a YubiKey and Git involves several steps, but it provides 
 
  c. Tell Git to use this GPG key for signing:
 
- ```bash
 ```bash
-   git config --global user.signingkey 1234ABCD1234ABCD
+git config --global user.signingkey 1234ABCD1234ABCD
 ```
- ```
 
 4. **Automatically Sign All Commits**:
  If you want to sign all commits by default in every Git repository on your computer, run:
 
- ```bash
 ```bash
-   git config --global commit.gpgsign true
+git config --global commit.gpgsign true
 ```
- ```
 
 5. **Signing a Commit**:
  If you haven’t enabled automatic signing, you can sign individual commits using the `-S` flag:
 
- ```bash
 ```bash
-   git commit -S -m "Your commit message"
+git commit -S -m "Your commit message"
 ```
- ```
 
 6. **Verify Signed Commits**:
  To verify the signed commit:
 
- ```bash
 ```bash
-   git log --show-signature
+git log --show-signature
 ```
- ```
 
  This will show if the commit was signed and if the signature was valid.
 
@@ -1179,9 +1167,6 @@ Offset Code Type1 Size1 @Addr1 + Type2 Size2 @Addr2
  ```
 
  1. RepTrace can do it on linux [send (ohiolink.edu)](https://etd.ohiolink.edu/apexprod/rws_etd/send_file/send?accession=case1595524817828183&disposition=inline)
-
-<!-- -->
-```
 
 - What should I do if the software/dep that I use doesn't generate reproducible artifacts (and can't be fixed?)
 

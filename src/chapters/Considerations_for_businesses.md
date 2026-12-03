@@ -1,4 +1,4 @@
-## Chapter X: Considerations for Businesses: Is CI/CD Right for You?
+## Considerations for Businesses: Is CI/CD Right for You?
 
 ### Introduction: Beyond the Buzzwords
 

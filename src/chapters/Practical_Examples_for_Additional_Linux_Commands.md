@@ -1,166 +1,85 @@
-﻿## **Practical Examples for Additional Linux Commands:**
+## Practical Examples for Additional Commands
 
-**1. env**
+### Environment variables
 
-- **Display all environment variables:This will also show any keys as well. There are only echoing out certain variables if necessary.**
-
+```bash
 env
-
-- **Check the value of a specific environment variable:This will show any keys as well.**
-
-env \| grep HOME
-
-**2. exit**
-
-- **Exit a script with a specific exit code:Thing other than 0 is considered a failure exit code, so be careful.**
-
-#!/bin/bash
-
-if \[ ! -d "/path/to/directory" \]; then
-
-```bash
-echo "Directory not found!"
+printf '%s\n' "$HOME"
 ```
 
-exit 1
+`env` prints all environment variables, which can expose secrets in CI logs. Prefer printing only the non-sensitive value you need.
 
+### Exit status
+
+```bash
+#!/bin/bash
+if [ ! -d "/path/to/directory" ]; then
+  echo "Directory not found!" >&2
+  exit 1
 fi
-
-\# \... rest of your script \...
-
-- **Exit a script with a success code:**
-
-#!/bin/bash
-
-\# \... your script logic \...
-
+# ... rest of the script ...
 exit 0
-
-**3. choco**
-
-- **Install the "7-zip" package:**
-
-choco install 7zip
-
-- **Install multiple packages:**
-
-choco install 7zip notepadplusplus
-
-- **Update the package list:**
-
-choco update -y all
-
-**4. while**
-
-- **Loop until a file exists:**
-
-#!/bin/bash
-
-while \[ ! -f "my_file.txt" \]; do
-
-```bash
-echo "Waiting for my_file.txt..."
 ```
 
-sleep 1
+Zero normally indicates success; a nonzero exit status indicates failure.
 
-done
+### Chocolatey (Windows)
+
+```powershell
+choco install 7zip
+choco install 7zip notepadplusplus
+choco upgrade all -y
+```
+
+### Loops
 
 ```bash
+while [ ! -f "my_file.txt" ]; do
+  echo "Waiting for my_file.txt..."
+  sleep 1
+done
 echo "File found!"
 ```
 
-- **Loop until a specific condition is met:**
-
-#!/bin/bash
-
-counter=0
-
-while \[ \$counter -lt 10 \]; do
-
 ```bash
-echo "Counter: $counter"
+counter=0
+while [ "$counter" -lt 10 ]; do
+  echo "Counter: $counter"
+  counter=$((counter + 1))
+done
 ```
 
-counter=\$((counter + 1))
+### Directory listing
 
-done
-
-**5. dir**
-
-- **List files in the current directory:**
-
+```bash
 dir
-
-- **List files in a specific directory:**
-
 dir /path/to/directory
+```
 
-- **List hidden files:**
+On Windows Command Prompt, `dir /a` also includes hidden entries. On Unix-like systems, use `ls -a`.
 
-dir /a
+### Comparing files and directories
 
-**6. diff**
-
-- **Compare two files and display differences:**
-
+```bash
 diff file1.txt file2.txt
-
-- **Highlight differences using color:**
-
-diff \--color file1.txt file2.txt
-
-- **Compare two directories recursively:**
-
+diff --color file1.txt file2.txt
 diff -r dir1 dir2
+```
 
-**7. apt**
+### apt package management
 
-- **Update the package list:**
-
-apt update
-
-- **Install a package:**
-
-apt install vim
-
-- **Upgrade all installed packages:**
-
-apt upgrade
-
-- **Remove a package:**
-
-apt remove vim
+```bash
+sudo apt update
+sudo apt install vim
+sudo apt upgrade
+sudo apt remove vim
+```
 
 ### Tips on working with JSON
 
 I would be tempted to use Python if you are doing advanced string manipulation/JSON.
 
 Common commands. Lots are for managing GitHub releases/tags/GitHub API and extracting release ids and such. jq -r very popular (raw output, that is, no quotes.) jq -c also popular (print on one line.) jq --arg should be used more frequently; variable injection manually is very weird as to what people are doing. Using -c with -r is redundant. You can also avoid piping jq to jq via jq '.icons \| keys \| .\[\]' manifest.json. Lots of unnecessary uses of cat and echo; jq can pass in a filename as its second argument.
-
-Creating a cookbook about using `jq` in CI/CD GitHub Actions based on the provided commands can be a valuable resource for developers. Here are key topics and tips you should consider including in your cookbook:
-
-1\. **Introduction to `jq` and Its Relevance in CI/CD Pipelines**: Explain what `jq` is and why it's particularly useful in CI/CD contexts, especially with GitHub Actions. Highlight its ability to parse, filter, and transform JSON data.
-
-2\. **Basic `jq` Syntax and Operations**: Start with basic `jq` syntax and operations, as many users may be new to `jq`. Examples from your commands include extracting values (`jq '.NumberOfPass'`), raw string output (`jq -r`), and array operations (`jq '.\[\]'`).
-
-3\. **Parsing GitHub API Responses**: Many of your commands involve parsing GitHub API responses. Include examples on how to extract specific data like repository names, pull request numbers, and tag names (e.g., `jq \--raw-output '.repository.name' \$GITHUB_EVENT_PATH`).
-
-4\. **Manipulating and Writing JSON Data**: Show how `jq` can be used to modify JSON files, which is crucial in dynamic CI/CD environments. This includes setting new values, deleting keys, and merging JSON objects (e.g., `jq '.version = \$version' package.json \> "\$tmp"`).
-
-5\. **Complex Filters and Queries**: Cover more complex `jq` queries for advanced use cases, such as filtering, mapping, and reducing JSON data. For example, extracting data based on certain conditions or iterating over arrays.
-
-6\. **Integrating `jq` with Shell Commands**: Many commands show `jq` being used in conjunction with shell commands (`curl`, `echo`, `sed`, etc.). Offer guidance on how to effectively combine these tools within GitHub Actions workflows.
-
-7\. **Error Handling and Debugging**: Include tips on handling errors in `jq` commands and how to debug common issues. For instance, dealing with missing or unexpected data.
-
-8\. **Use Cases Specific to GitHub Actions**: Provide specific examples of `jq` use cases in GitHub Actions, like setting environment variables, extracting data from GitHub event payloads, and working with outputs from other actions.
-
-9\. **Security and Best Practices**: Discuss best practices for using `jq` securely in CI/CD pipelines, especially when handling sensitive data, and how to avoid common pitfalls.
-
-10\. **Advanced Topics**: Optionally, cover more advanced topics like writing custom functions in `jq` or optimizing performance for large JSON datasets.
-
-Remember to include plenty of examples and perhaps even a troubleshooting section. This cookbook can be a practical guide for developers looking to harness the power of `jq` in automating and enhancing their CI/CD pipelines with GitHub Actions.
 
 Jq is a command-line JSON parser. It is very powerful and can even parse messy JSON. However, it has a few useful features to ensure output correctness and safety. As with all commands, it has some behaviors on failure which may or may not be desirable.
 
@@ -273,7 +192,7 @@ Let's go back to an example file. You run cat test \| jq -c .\[\].friends and ge
 Each friend is on a line by themselves. This means I can loop over the lines and parse each JSON line individually, right? Well, in this example yes. If the names contain newlines, though, then you'll have broken JSON:
 
 ```bash
-cat test \| jq -c .[].friends \| jq -r .[].name
+jq -r '.[].friends[].name' test
 ```
 
 **Cherie**
@@ -307,14 +226,18 @@ If you are logging to a file and the logger doesn't expect UTF-8 output (and par
 For example,
 
 ```bash
-echo "Á" \| jq -R yields "Á" (with quotes.)
+echo "Á" | jq -R
 ```
+
+This yields `"Á"`.
 
 The -a switch changes this behavior and replaces them with escape sequences:
 
 ```bash
-echo "Á" \| jq -a -R yields "\u00c1" (with quotes.)
+echo "Á" | jq -a -R
 ```
+
+This yields `"\u00c1"`.
 
 #### Considerations
 

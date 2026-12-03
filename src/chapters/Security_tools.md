@@ -1,6 +1,6 @@
-﻿## Security tools <a id="security-tools" class="unnumbered"></a>
+## Security tools
 
-Certainly! Here's a list of 10 security build tools, commonly known as static application security testing (SAST) tools or static code analysis tools. These tools scan your source code or binaries to find vulnerabilities without executing the program.
+The following security tools include static application security testing (SAST) and static analysis tools. These tools scan source code or binaries for potential vulnerabilities without executing the program.
 
 • dependabot to update deps
 
@@ -25,9 +25,9 @@ Certainly! Here's a list of 10 security build tools, commonly known as static ap
 10. **GitLab Static Application Security Testing (SAST)**: Integrated into the GitLab CI/CD process, automatically scans the latest code changes for vulnerabilities.
 
 
-#### <a id="section-4" class="unnumbered"></a>
+<a id="section-4"></a>
 
-### Configuring build tools <a id="configuring-build-tools" class="unnumbered"></a>
+### Configuring build tools
 
 #### Setting up the build tool with the appropriate configuration file(s)
 

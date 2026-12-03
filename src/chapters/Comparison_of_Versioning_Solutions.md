@@ -1,7 +1,3 @@
-﻿Below is a tighter, clearer version of your chapter. I preserved all substantive content, removed filler, fixed grammar and formatting, and turned free‑form lists into clean tables. I also corrected the GitHub Actions example so it actually surfaces the `release_id`.
-
----
-
 ## **Comparison of Versioning Solutions**
 
 Tool                       | What it does                                                                                             |   Versioning | Automation stage      | Ecosystem  | Pros                                                 | Cons
@@ -28,83 +24,63 @@ Tool                       | What it does                                       
 
 ## Example: minimal release workflow (GitHub Actions)
 
-> This demonstrates wiring a human‑triggered release with a staging step and an optional production promotion. It also fixes the `release_id` output so later jobs can use it.
+> This manually triggered workflow runs staging and optionally production. Its deployment commands are placeholders; adapt the release and versioning scheme for your project.
 
+```yaml
 name: Deployment
-
 on:
- workflow_dispatch:
- inputs:
- releaseType:
- description: "Where to deploy?"
- type: choice
- required: true
- options:
- - staging
- - production
-
+  workflow_dispatch:
+    inputs:
+      releaseType:
+        description: "Where to deploy?"
+        type: choice
+        required: true
+        options: [staging, production]
 concurrency:
- group: ${{ github.workflow }}-${{ github.ref }}
- cancel-in-progress: false
-
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
- create_release:
- # Only create a GitHub Release when targeting production
- if: ${{ github.event.inputs.releaseType == 'production' }}
- runs-on: ubuntu-latest
- permissions:
- contents: write
- outputs:
- release_id: ${{ steps.create_release.outputs.release_id }}
- steps:
- - name: Create Release
- id: create_release
- uses: actions/github-script@v7
- with:
- script: |
- const tag = `v${Date.now()}`; // Example tag; customize to your scheme.
- const release = await github.rest.repos.createRelease({
- owner: context.repo.owner,
- repo: context.repo.repo,
- tag_name: tag,
- name: 'Production Release',
- body: 'New production release',
- draft: false,
- prerelease: false
- });
- core.setOutput('release_id', release.data.id.toString());
-
- staging:
- runs-on: ubuntu-latest
- environment:
- name: staging
- url: https://github.com
- steps:
- - name: Check out repository
- uses: actions/checkout@v4
- - name: Deploy to Staging
- run: |
-```bash
- echo "Deploying to staging..."
+  create_release:
+    if: ${{ github.event.inputs.releaseType == 'production' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      release_id: ${{ steps.create_release.outputs.release_id }}
+    steps:
+      - name: Create release
+        id: create_release
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const tag = `v${Date.now()}`; // Replace with your version scheme.
+            const release = await github.rest.repos.createRelease({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              tag_name: tag,
+              name: 'Production Release',
+              body: 'New production release',
+              draft: false,
+              prerelease: false
+            });
+            core.setOutput('release_id', release.data.id.toString());
+  staging:
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to staging
+        run: echo "Deploying to staging..."
+  production:
+    needs: [staging, create_release]
+    if: ${{ github.event.inputs.releaseType == 'production' }}
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to production
+        run: echo "Deploying with release ID ${{ needs.create_release.outputs.release_id }}"
 ```
- sleep 5
-
- production:
- needs: [staging, create_release]
- if: ${{ github.event.inputs.releaseType == 'production' }}
- runs-on: ubuntu-latest
- environment:
- name: production
- url: https://github.com
- steps:
- - name: Check out repository
- uses: actions/checkout@v4
- - name: Deploy to Production
- run: |
-```bash
- echo "Deploying to production with release ID: ${{ needs.create_release.outputs.release_id }}"
-```
- sleep 5
 
 ---
 
@@ -166,14 +142,12 @@ jobs:
 
 A good scheme is **comparable**, **communicative**, and **automatable**.
 
-```
 Strategy                         | Pros                                                                                 | Cons
 -------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------
 **Semantic Versioning (SemVer)** | Widely understood; communicates breaking vs minor vs patch; integrates with tooling. | Requires discipline; can “inflate” numbers for unstable software.
 **Date‑based (YYYY.MM.DD)**      | Instantly shows recency; neutral about change size; pairs well with evergreen apps.  | Doesn’t signal impact; multiple same‑day releases need suffixes.
 **Sequential (1, 2, 3…)**        | Simple; always increases; easy to compare.                                           | Conveys little about change impact; can imply “big changes” when not.
 **Release trains**               | Predictable cadence; good for large orgs with many dependencies.                     | May force scope/time trade‑offs; doesn’t describe content.
-```
 
 **Anti‑patterns (avoid):**
 
@@ -214,44 +188,36 @@ Strategy                         | Pros                                         
 
 1. **Lightweight tag** (pointer only)
 
- ```bash
-```bash
- git tag v1.0.0
-```
- ```
+   ```bash
+   git tag v1.0.0
+   ```
+
 2. **Annotated tag** (with metadata)
 
- ```bash
-```bash
- git tag -a v1.0.0 -m "First stable release"
-```
- ```
+   ```bash
+   git tag -a v1.0.0 -m "First stable release"
+   ```
+
 3. **Tag an older commit**
 
- ```bash
-```bash
- git tag v0.9 9fceb02
-```
- ```
-4. **Push tags to remote**
+   ```bash
+   git tag v0.9 9fceb02
+   ```
 
- ```bash
-```bash
- git push origin v1.0.0
-```
- # or push all tags
-```bash
- git push --tags
-```
- ```
+4. **Push tags to the remote**
+
+   ```bash
+   git push origin v1.0.0
+   # Or push all tags:
+   git push --tags
+   ```
+
 5. **Delete a tag**
 
- ```bash
-```bash
- git tag -d v1.0.0
- git push origin :refs/tags/v1.0.0
-```
- ```
+   ```bash
+   git tag -d v1.0.0
+   git push origin :refs/tags/v1.0.0
+   ```
 
 > Some CI systems require at least one commit on the branch (PR‑only merge policies). If you need a tag without code changes, use an empty commit:
 >

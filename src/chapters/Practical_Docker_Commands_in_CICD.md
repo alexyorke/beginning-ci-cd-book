@@ -1,149 +1,107 @@
-﻿## **Practical Docker Commands in CI/CD**
+## Practical Docker Commands in CI/CD
 
-Here are practical examples of the Docker commands, incorporating best practices for CI/CD workflows:
+These GitHub Actions steps illustrate common Docker operations. Replace example image names, container names, and configuration with those for your project.
 
-**1. Docker Build and Push (73 instances):**
+### Build and push an image
 
 ```yaml
-- name: Build and Push Image
+- name: Build and push image
   run: |
     docker build -t registry.example.com/my-project/my-app:${{ github.sha }} .
     docker push registry.example.com/my-project/my-app:${{ github.sha }}
 ```
 
-This builds an image tagged with the GitHub commit SHA for traceability and pushes it to a registry.Reason why you would watch this command is because when you push something to a registry and it's a new version for example, you have to tag the image and when you tag it and you push it then it pushes that tag and that and subsequently that docker image to the registry. So for example if you building some docker images inside of your continuous integration pipeline, you would tag the image and then push it.This also be useful for deployment for example. Echo command in this case is used to pass the password that's associated with your registry to the standard input of the docker command, and this way it makes it so that it's not it doesn't get displayed on the output, and also you're not creating these temporary files that have passwords in them, so it's only done in memory.
+The commit SHA identifies the source revision associated with the image. Authenticate to the registry before pushing.
 
-**2. Docker Login and Logout (13 instances):**
+### Log in and log out
 
-- name: Docker Login
+```yaml
+- name: Log in to registry
+  env:
+    REGISTRY_USER: ${{ secrets.DOCKER_USERNAME }}
+    REGISTRY_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+  run: printf '%s' "$REGISTRY_PASSWORD" | docker login registry.example.com -u "$REGISTRY_USER" --password-stdin
+- name: Log out of registry
+  if: always()
+  run: docker logout registry.example.com
+```
 
-run: echo "\${{ secrets.DOCKER_PASSWORD }}" \| docker login -u \${{ secrets.DOCKER_USERNAME }} \--password-stdin registry.example.com
+The password is passed on standard input. Avoid printing credentials in logs; a registry login action is another option. `always()` allows the logout step to run after a preceding failure.
 
-- name: Docker Logout
+### Run a database container
 
-if: always()
+```yaml
+- name: Run database
+  env:
+    POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+  run: docker run -d -p 5432:5432 --name my-postgres -e POSTGRES_PASSWORD postgres:13
+```
 
-run: docker logout registry.example.com
+Use a test-only credential and wait for the database to become ready before running dependent steps.
 
-This securely logs into the registry using secrets, and the if: always() ensures logout even if previous steps fail.
+### Pull, start, and inspect containers
 
-**3. Docker Run (8 instances):**
+```yaml
+- name: Pull Node.js image
+  run: docker pull node:20-alpine
+- name: Start database
+  run: docker start my-postgres
+- name: Execute a command in a running container
+  run: docker exec my-postgres psql -U postgres -c "SELECT version();"
+- name: Create a network
+  run: docker network create my-network
+```
 
-- name: Run Database
+### Tag an image
 
-run: docker run -d -p 5432:5432 \--name my-postgres -e POSTGRES_PASSWORD=secret postgres:13
+```yaml
+- name: Tag image for production
+  run: docker tag registry.example.com/my-project/my-app:${{ github.sha }} registry.example.com/my-project/my-app:production
+```
 
-This starts a PostgreSQL database container in detached mode with specific configurations.
+Push the new tag separately if it needs to be available from the registry. Consider immutable tags or digests for reproducible deployments.
 
-**4. Docker Pull (4 instances):**
+### Clean up and inspect Docker
 
-- name: Pull Node.js Image
+```yaml
+- name: Remove dangling images
+  if: always()
+  run: docker image prune -f
+- name: Show Docker information
+  run: docker info
+```
 
-run: docker pull node:16-alpine
+`docker system prune -f` performs broader cleanup than `docker image prune -f`. Use cleanup commands carefully on shared or self-hosted runners, where other jobs may own the resources.
 
-This pulls a specific Node.js image for use in later steps.
+### Build and push with Compose
 
-**5. Docker RMI (Remove Image) (3 instances):**
-
-- name: Clean Up Images
-
-if: always()
-
-run: docker rmi \$(docker images -f "dangling=true" -q)
-
-This cleans up dangling images after builds, freeing up space.
-
-**6. Docker Start & Exec & Network Ops (4 instances):**
-
-- name: Start Database
-
-run: docker start my-postgres
-
-- name: Execute Command in Container
-
-run: docker exec my-postgres psql -U postgres -c "SELECT version();"
-
-- name: Create Network
-
-run: docker network create my-network
-
-This demonstrates starting a container, running commands inside it, and managing networks.
-
-**7. Docker Tag (2 instances):**
-
-- name: Tag Image for Production
-
-run: docker tag registry.example.com/my-project/my-app:\${{ github.sha }} registry.example.com/my-project/my-app:production
-
-This creates a production tag for the latest successful build.
-
-**8. Docker System and Info (2 instances):**
-
-- name: System Prune
-
-if: always()
-
-run: docker system prune -f
-
-- name: Docker Info
-
-run: docker info
-
-This cleans up unused Docker resources and displays system-wide information.
-
-**9. Docker-compose (1 instance):**
-
-- name: Build and Push with Compose
+```yaml
+- name: Build and push with Compose
   run: |
-    docker-compose -f docker-compose.prod.yml build
-    docker-compose -f docker-compose.prod.yml push
-
-This builds and pushes a multi-container application using docker-compose.
-
-**10. Docker CP (Copy) (1 instance):**
-
-- name: Copy File to Container
-
-run: docker cp ./config.json my-container:/app/config.json
-
-This copies a configuration file to a running container.
-
-**11. Docker Commit (1 instance):**
-
-- name: Commit Container Changes
-
-run: docker commit my-container registry.example.com/my-project/modified-container:latest
-
-This creates a new image based on the changes made to a container.
-
-**12. Docker Inspect imagetools (1 instance):**
-
-- name: Inspect Image
-
-run: docker buildx imagetools inspect registry.example.com/my-project/my-app:latest
-
-This provides details about the specified image.
-
-**13. Docker Run Test (1 instance):**
-
-- name: Run Tests in Container
-
-run: docker run my-test-image npm test
-
-This executes tests inside a container dedicated to testing.
-
-**14. Docker Pull and Run (1 instance):**
-
-- name: Pull and Run Migration Script
-
-run: \|
-
-```bash
-docker pull registry.example.com/my-project/migration-tool:latest
+    docker compose -f docker-compose.prod.yml build
+    docker compose -f docker-compose.prod.yml push
 ```
 
-```bash
-docker run registry.example.com/my-project/migration-tool:latest --database my-database
+### Copy files, create an image, and inspect it
+
+```yaml
+- name: Copy a file to a container
+  run: docker cp ./config.json my-container:/app/config.json
+- name: Commit container changes
+  run: docker commit my-container registry.example.com/my-project/modified-container:latest
+- name: Inspect an image
+  run: docker buildx imagetools inspect registry.example.com/my-project/my-app:latest
 ```
 
-This pulls a dedicated image and then runs a migration script with it.
+For reproducible builds, prefer a version-controlled Dockerfile over committing changes made interactively to a container.
+
+### Run tests or migrations in a container
+
+```yaml
+- name: Run tests in a container
+  run: docker run --rm my-test-image npm test
+- name: Pull and run a migration tool
+  run: |
+    docker pull registry.example.com/my-project/migration-tool:latest
+    docker run --rm registry.example.com/my-project/migration-tool:latest --database my-database
+```

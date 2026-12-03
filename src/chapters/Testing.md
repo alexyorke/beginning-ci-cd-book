@@ -1,4 +1,4 @@
-﻿## Chapter 4: The Crucial Role of Testing in CI/CD
+## The Crucial Role of Testing in CI/CD
 
 ### Introduction: Why Test?
 

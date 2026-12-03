@@ -78,8 +78,11 @@ chmod 644 ~/.ssh/id_rsa.pub
 
 - **Setting the default permissions:** The umask command sets the default permissions for newly created files and directories. For example, umask 022 sets the default permissions to 644 for files and 755 for directories.
 
-**Setting a specific umask:\
-** umask 022
+**Setting a specific umask:**
+
+```bash
+umask 022
+```
 
 - This sets the umask to 022, ensuring that newly created files will have read/write permissions for the owner and read permissions for the group and others.
 

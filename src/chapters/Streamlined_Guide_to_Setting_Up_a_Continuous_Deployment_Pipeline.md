@@ -670,58 +670,6 @@ telemetry.send(event);
 
 **How do I get the information from my monitors and how do I set up monitoring and logging? How do I associate the logs with a specific application version?**
 
-The section on "Monitoring and Feedback in Continuous Deployment" is comprehensive and well-structured. It offers readers insights into various tools, best practices, and methodologies related to monitoring in CI/CD. Here are some suggestions and observations:
-
-1. **Introductory Transition:** You could introduce the topic with a sentence or two, setting the context for the reader. For instance:
-
-\- "Continuous Deployment relies heavily on effective monitoring and feedback mechanisms to ensure software performance and stability. Let's delve into the specifics of setting up and managing these mechanisms."
-
-2. **Goal of Monitoring:**
-
-\- Consider highlighting the dual aims: "The primary aims of monitoring are to ensure application performance and reduce or eliminate ambiguity during troubleshooting."
-
-3. **Dashboard Types:**
-
-\- It might be worthwhile to mention that dashboards are visual representations of data, making them indispensable for rapid diagnostics and decision-making.
-
-4. **Design Considerations:**
-
-\- Add a point on responsiveness. With the increase in mobile use, ensuring that dashboards are mobile-friendly and adapt to different screen sizes can be crucial.
-
-5. **Performance Monitoring:**
-
-\- Mention other performance metrics like Disk I/O, Network bandwidth, etc., to give a more rounded view.
-
-6. **Logging Considerations:**
-
-\- You could also highlight the need for secure logging. Certain data should never be logged (like passwords, personal user details, etc.) due to security and privacy concerns.
-
-7. **5 W's of Logging:**
-
-\- Great touch here. This will be incredibly useful for developers and sysadmins alike.
-
-8. **Blue-green database deployment strategies:**
-
-\- It feels a bit out of place since you provided a detailed section before and after it. Consider expanding on it or positioning it in a more appropriate section or context.
-
-9. **On trust and automation:**
-
-\- The content here is dense and rich. To enhance readability, consider breaking down the longer sentences.
-
-\- Highlight the importance of human oversight. Even with automation, human involvement remains critical for edge cases and unforeseen circumstances. Emphasize that automation is a tool, not a replacement for human judgment.
-
-10. **Citations:**
-
-\- Ensure that any referenced content is appropriately credited, as you've done. It adds credibility and depth to the material. However, depending on the medium of this content (e.g., a book, an online course, etc.), you may need to follow specific citation styles or consider hyperlinking directly to the source if it's a digital medium.
-
-11. **General:**
-
-\- A few headings seem to end with URLs (e.g., Logging and Log Management (ipfs.localhost)). Ensure that these URLs are meant to be there or if they were placeholders that should be updated.
-
-\- Consider providing some practical examples or case studies. Real-world scenarios or illustrations can help ground the theoretical information.
-
-Overall, you've done an excellent job at consolidating a vast amount of information into a coherent and informative piece. The content covers the essentials of monitoring and feedback in CI/CD thoroughly, making it a valuable resource.
-
 #### 1. **Goal of Monitoring:**
 
 The aim is to reduce or eliminate ambiguity when diagnosing incorrect functionality. It's important to log strategically, showing a clear execution path but ensuring it doesn't excessively slow down the application due to data storage concerns.
@@ -804,7 +752,7 @@ It's worth noting that the best monitoring solution often depends on the specifi
 >
 > Assigning priority levels to different logs is crucial. Telemetry is typically what's logged, with different types categorized by importance.
 
-[Logging and Log Management (ipfs.localhost)](http://bafykbzaceaj2pndeya33yj3lkzcvbkbrdetebwouligktjwdr3vtzhzvjxhyw.ipfs.localhost:8080/?filename=Anton%20A.%20Chuvakin%2C%20Kevin%20J.%20Schmidt%20-%20Logging%20and%20log%20management_%20The%20authoritative%20guide%20to%20understanding%20the%20concepts%20surrounding%20logging%20and%20log%20management-Syngress%20%282012%29.pdf)
+Further reading: Anton A. Chuvakin and Kevin J. Schmidt, *Logging and Log Management* (Syngress, 2012).
 
 > **In general, logs should provide insights into:**
 >
@@ -1218,11 +1166,9 @@ CMD ["python", "app.py"]
  ```
 * If you build without `-t`, you’ll get an image with `<none>:<none>` and an image ID (e.g., `d49c4d85c3ea`), which is hard to track. Retag if needed:
 
- ```bash
 ```bash
-  docker tag d49c4d85c3ea myuser/myapp:v1.0
+docker tag d49c4d85c3ea myuser/myapp:v1.0
 ```
- ```
 
 #### Tagging images & pushing to registries
 
@@ -1242,50 +1188,28 @@ CMD ["python", "app.py"]
 
 **Build, tag, push (general)**
 
-# Build
+```bash
+# Build and retag for the target registry.
 docker build -t myuser/myapp:v1.0 .
-
-# (Optional) Retag with registry hostname
-```bash
 docker tag myuser/myapp:v1.0 myregistry.example.com/myuser/myapp:v1.0
-```
 
-# Login + push
-```bash
+# Log in, push, and pull elsewhere.
 docker login myregistry.example.com
 docker push myregistry.example.com/myuser/myapp:v1.0
-```
-
-# Pull elsewhere
-```bash
 docker pull myregistry.example.com/myuser/myapp:v1.0
 ```
 
 **Azure Container Registry (ACR) example (condensed)**
 
-# Login to Azure
 ```bash
+# Sign in and create a registry if needed.
 az login
-```
-
-# Create registry (once)
-```bash
 az acr create --resource-group myresourcegroup --name myregistry --sku Basic
-```
-
-# Docker/ACR auth
-```bash
 az acr login --name myregistry
-```
 
-# Tag with login server
-```bash
-docker tag myuser/myapp:v1 myregistry.azurecr.io/myapp:v1
-```
-
-# Push + verify
-```bash
-docker push myregistry.azurecr.io/myapp:v1
+# Tag, push, and verify the image.
+docker tag myuser/myapp:v1.0 myregistry.azurecr.io/myapp:v1.0
+docker push myregistry.azurecr.io/myapp:v1.0
 az acr repository list --name myregistry --output table
 az acr repository show-tags --name myregistry --repository myapp --output table
 ```

@@ -21,7 +21,7 @@ find . -mtime -1
 - Find all files in the current directory and its subdirectories with the "txt" extension:
 
 ```bash
-find . -name "\*.txt"
+find . -name "*.txt"
 ```
 
 **Using find with -exec to execute commands:**
@@ -35,7 +35,7 @@ find . -mtime +30 -exec rm {} \;
 - Rename all files in the current directory and its subdirectories ending with ".bak" to ".txt":
 
 ```bash
-find . -name "\*.bak" -exec mv {} `echo {} \| sed 's/\.bak$/.txt/'` \;
+find . -name '*.bak' -exec sh -c 'for f do mv -- "$f" "${f%.bak}.txt"; done' sh {} +
 ```
 
 **Using find with -0 for piping:**
@@ -43,7 +43,7 @@ find . -name "\*.bak" -exec mv {} `echo {} \| sed 's/\.bak$/.txt/'` \;
 - Find all .txt files in the current directory and its subdirectories, then print their file sizes:
 
 ```bash
-find . -name "\*.txt" -print0 \| xargs -0 du -h
+find . -name "*.txt" -print0 | xargs -0 du -h
 ```
 
 **2. tar**
@@ -53,13 +53,13 @@ find . -name "\*.txt" -print0 \| xargs -0 du -h
 - Archive all files in the current directory into a file named "my_archive.tar":
 
 ```bash
-tar -cf my_archive.tar \*
+tar -cf my_archive.tar *
 ```
 
 - Archive all files in the "documents" directory into a file named "documents.tar", showing progress:
 
 ```bash
-tar -cvf documents.tar documents/\*
+tar -cvf documents.tar documents/
 ```
 
 - Create a compressed archive of all files in the "pictures" directory:
@@ -115,7 +115,7 @@ content_copyUse code [with caution](https://support.google.com/legal/answer/1350
 - Zip all files in the current directory into "my_archive.zip":
 
 ```bash
-zip -r my_archive.zip \*
+zip -r my_archive.zip *
 ```
 
 - Zip the contents of the "documents" directory into "documents.zip":
@@ -144,7 +144,7 @@ unzip -d extracted documents.zip
 
 - Print the names of all files in the current directory:
 
-for file in \*; do
+for file in *; do
 
 ```bash
 echo "$file"
@@ -154,7 +154,7 @@ done
 
 - Create a backup of all .txt files in the current directory:
 
-for file in \*.txt; do
+for file in *.txt; do
 
 ```bash
 cp "$file" "$file.bak"
@@ -313,5 +313,5 @@ grep "error[0-9]+" log.txt
 - Find lines in all files in the current directory that contain the word "warning":
 
 ```bash
-grep "warning" \*
+grep "warning" *
 ```

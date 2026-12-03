@@ -19,7 +19,7 @@ This replaces all occurrences of version="1.2.3" with version="1.2.4" in file.tx
 **2. Using Different Delimiters:**
 
 ```bash
-sed -i 's\|old_path\|/new/path\|g' script.sh
+sed -i 's|old_path|/new/path|g' script.sh
 ```
 
 This replaces old_path with /new/path in script.sh using \| as delimiters, useful if your replacement text contains /.
@@ -34,10 +34,9 @@ This makes two replacements in file.txt: old1 with new1 and old2 with new2.
 
 **4. Using Variables:**
 
-VERSION="2.0.0"
-
 ```bash
-sed -i "s/version="1.2.3"/version="${VERSION}"/g" file.txt
+VERSION="2.0.0"
+sed -i "s/version=\"1.2.3\"/version=\"${VERSION}\"/g" file.txt
 ```
 
 This replaces the version number with the value of the VERSION variable, demonstrating dynamic substitution.
@@ -53,7 +52,7 @@ This removes any lines containing the comment \# This line is a comment in confi
 **6. Using Extended Regular Expressions (-E or -r):**
 
 ```bash
-sed -E 's/[0-9]+ (.\*)/\1/' file.txt
+sed -E 's/^[0-9]+ (.*)/\1/' file.txt
 ```
 
 This command uses extended regular expressions (-E) to remove leading numbers followed by a space from each line in file.txt.

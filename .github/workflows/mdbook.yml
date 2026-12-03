@@ -44,6 +44,8 @@ jobs:
         uses: actions/configure-pages@v6
       - name: Build with mdBook
         run: mdbook build
+      - name: Check rendered pages
+        run: python3 tools/check_rendered_book.py
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:

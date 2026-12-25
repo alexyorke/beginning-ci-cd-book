@@ -4,18 +4,9 @@ A comprehensive guide to Continuous Integration and Continuous Deployment practi
 
 Read it online (free): https://alexyorke.github.io/beginning-ci-cd-book/chapters/Introduction.html
 
-## Work in Progress
+## Status
 
-⚠️ **IMPORTANT NOTE**: This book is currently in manuscript form and is a work in progress. Many elements remain unfinished or require further refinement:
-
-- Some images are broken or missing
-- Tables may not render correctly
-- Content organization needs improvement
-- Cross-references may be incomplete
-- Code examples might need refinement
-- Some sections need additional content or editing
-
-This repository represents the early development stage of the book. Please keep this in mind when browsing the content.
+This book is a living manuscript. You can read it online now, and some sections are still being edited.
 
 ## About This Book
 
